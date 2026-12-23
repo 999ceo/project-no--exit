@@ -162,7 +162,8 @@ const pauseScreen = document.getElementById('pause-screen');
 
 // 离开页面或切到后台时保存当前位置；若正在躲藏，则保存进柜前的位置，避免读档后卡在柜体碰撞箱内。
 function saveBeforeLeaving() {
-  if (!currentRoom || !startScreen.classList.contains('hidden')) return;
+  const gameIsActive = isPlaying || !pauseScreen.classList.contains('hidden');
+  if (!currentRoom || !gameIsActive) return;
   saveGame(isHiding && preHidePos ? preHidePos : camera.position);
 }
 window.addEventListener('pagehide', saveBeforeLeaving);
