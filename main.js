@@ -64,6 +64,40 @@ let roomVisitCounts = {};
 let hintPanelOpens = 0;
 let resumeCount = 0;
 
+// 二周目记忆：只保存游戏内房间访问记录，不读取设备隐私或浏览器其他数据。
+const MEMORY_KEY = 'project_no_exit_memory_v1';
+let campaignMemory = { playthroughs: 0, lastRunRooms: [], currentRunRooms: [] };
+try {
+  const savedMemory = JSON.parse(localStorage.getItem(MEMORY_KEY) || 'null');
+  if (savedMemory && Number.isFinite(savedMemory.playthroughs)) {
+    campaignMemory = {
+      playthroughs: Math.max(0, Math.floor(savedMemory.playthroughs)),
+      lastRunRooms: Array.isArray(savedMemory.lastRunRooms) ? savedMemory.lastRunRooms.filter(key => ROOM_BUILDERS[key]) : [],
+      currentRunRooms: Array.isArray(savedMemory.currentRunRooms) ? savedMemory.currentRunRooms.filter(key => ROOM_BUILDERS[key]) : []
+    };
+  }
+} catch (e) {}
+function saveCampaignMemory() {
+  try { localStorage.setItem(MEMORY_KEY, JSON.stringify(campaignMemory)); } catch (e) {}
+}
+function memoryWhisper(roomKey) {
+  if (campaignMemory.playthroughs < 2) return '';
+  const visitedBefore = campaignMemory.lastRunRooms.includes(roomKey);
+  if (visitedBefore) {
+    const rememberedLines = {
+      lobby: '你又站在这张桌子旁边了。上一次，你也在这里犹豫。',
+      corridor: '这条走廊你走过。上一次，你没有走到最后。',
+      ward: '病床边的灰尘没有变。你上次留下的脚步却不见了。',
+      archive: '档案里多了一行字：此人曾经来过，并且声称是第一次。',
+      basement: '电闸还在原处。你上次离开时，明明听见它响了一声。',
+      morgue: '解剖台旁边空着。记录却写着：物品已被你取走过。',
+      finalDoor: '门记得你。它不确定这次要不要让你出去。'
+    };
+    return rememberedLines[roomKey] || '这里认得你。你却不记得这里。';
+  }
+  return '档案备注：本轮首次到访。上一轮记录中，没有这一段。';
+}
+
 function updateLivesUI() {
   if (livesVal) livesVal.textContent = state.lives > 0 ? '♥'.repeat(state.lives) : '已耗尽';
 }
@@ -276,7 +310,17 @@ function enterRoom(roomKey, spawnPos, spawnYaw = 0) {
   if (isHiding) toggleHide(camera.position, controls.yaw);
   if (currentRoom) scene.remove(currentRoom.group);
   state.room = roomKey; lastSpawn = { room: roomKey, pos: { ...spawnPos }, yaw: spawnYaw };
+  if (!campaignMemory.currentRunRooms.includes(roomKey)) {
+    campaignMemory.currentRunRooms.push(roomKey);
+    saveCampaignMemory();
+  }
   roomVisitCounts[roomKey] = (roomVisitCounts[roomKey] || 0) + 1;
+  const rememberedMessage = memoryWhisper(roomKey);
+  if (rememberedMessage) {
+    setTimeout(() => {
+      if (isPlaying && state.room === roomKey && document.querySelectorAll('.modal:not(.hidden)').length === 0) toast(rememberedMessage);
+    }, 1500);
+  }
   if (roomVisitCounts[roomKey] === 2) {
     setTimeout(() => { if (isPlaying && state.room === roomKey) toast('……你又回来了。刚才那次，不算数吗？'); }, 900);
   } else if (roomVisitCounts[roomKey] >= 3) {
@@ -338,6 +382,10 @@ if (saveSys.hasSave()) btnContinue.classList.remove('hidden');
 
 function startNewGame() {
   audio.init(); saveSys.clear();
+  if (campaignMemory.currentRunRooms.length) campaignMemory.lastRunRooms = [...campaignMemory.currentRunRooms];
+  campaignMemory.currentRunRooms = [];
+  campaignMemory.playthroughs += 1;
+  saveCampaignMemory();
   state = {
     room: 'lobby', pos: { x: 0, z: 3.2 }, yaw: 0, elapsed: 0, deaths: 0, lives: 3,
     flags: { chairMoved: false, corridorUnlocked: false, wardUnlocked: false, basementUnlocked: false, morgueUnlocked: false, powerOn: false }
@@ -346,6 +394,11 @@ function startNewGame() {
   enterRoom('lobby', state.pos, state.yaw);
   startScreen.classList.add('hidden'); pauseScreen.classList.add('hidden'); deathScreen.classList.add('hidden'); endingScreen.classList.add('hidden');
   isPlaying = true; controls.enabled = true; interact.enabled = true;
+  if (campaignMemory.playthroughs === 2) {
+    setTimeout(() => { if (isPlaying) toast('欢迎回来。奇怪，档案里写着你还没有离开过。'); }, 1800);
+  } else if (campaignMemory.playthroughs > 2) {
+    setTimeout(() => { if (isPlaying) toast('第 ' + campaignMemory.playthroughs + ' 次记录已建立。它已经不再询问你是谁。'); }, 1800);
+  }
 }
 
 function continueGame() {
