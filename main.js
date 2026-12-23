@@ -176,10 +176,38 @@ function startNewGame() {
 }
 
 function continueGame() {
-  audio.init(); const saved = saveSys.load(); if (!saved) { startNewGame(); return; }
-  state = saved.state; if (typeof state.lives !== 'number') state.lives = 3;
-  flashlight.battery = typeof saved.battery === 'number' ? saved.battery : 100;
-  inventory.loadItems(saved.items); enterRoom(state.room, state.pos, state.yaw);
+  audio.init();
+  const saved = saveSys.load();
+  if (!saved || !saved.state || typeof saved.state !== 'object') {
+    toast('存档无法读取，已为你开启新游戏');
+    startNewGame();
+    return;
+  }
+
+  // 兼容旧版本或字段不完整的存档，避免读取后因缺少 flags / 坐标而卡死。
+  const raw = saved.state;
+  const validRoom = ROOM_BUILDERS[raw.room] ? raw.room : 'lobby';
+  const finite = (value, fallback) => Number.isFinite(value) ? value : fallback;
+  state = {
+    room: validRoom,
+    pos: {
+      x: finite(raw.pos && raw.pos.x, 0),
+      z: finite(raw.pos && raw.pos.z, 3.2)
+    },
+    yaw: finite(raw.yaw, 0),
+    elapsed: Math.max(0, finite(raw.elapsed, 0)),
+    deaths: Math.max(0, finite(raw.deaths, 0)),
+    lives: Math.max(0, Math.min(3, finite(raw.lives, 3))),
+    flags: {
+      chairMoved: false, corridorUnlocked: false, wardUnlocked: false,
+      basementUnlocked: false, morgueUnlocked: false, powerOn: false,
+      ...(raw.flags && typeof raw.flags === 'object' ? raw.flags : {})
+    }
+  };
+
+  flashlight.battery = Math.max(0, Math.min(100, finite(saved.battery, 100)));
+  inventory.loadItems(Array.isArray(saved.items) ? saved.items : []);
+  enterRoom(state.room, state.pos, state.yaw);
   startScreen.classList.add('hidden'); isPlaying = true; controls.enabled = true; interact.enabled = true;
   toast('已读取上次进度');
 }
