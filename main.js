@@ -57,7 +57,12 @@ const hideOverlay = document.getElementById('hide-overlay');
 const jumpscareEl = document.getElementById('jumpscare-overlay');
 const toastEl = document.getElementById('toast-msg');
 let toastTimer = null;
-let nextWhisperAt = 48 + Math.random() * 28;
+let nextWhisperAt = 42 + Math.random() * 24;
+let lastPlayerPosition = null;
+let stillnessTimer = 0;
+let roomVisitCounts = {};
+let hintPanelOpens = 0;
+let resumeCount = 0;
 
 function updateLivesUI() {
   if (livesVal) livesVal.textContent = state.lives > 0 ? '♥'.repeat(state.lives) : '已耗尽';
@@ -95,7 +100,18 @@ const eerieWhispers = [
   '监控里只有你。可画面里有两道影子。',
   '你可以继续走。它知道你会这么选。',
   '刚才那句话不是系统提示。至少，不是我写的。',
-  '如果你觉得这里很安静，那就说明它已经停下来了。'
+  '如果你觉得这里很安静，那就说明它已经停下来了。',
+  '你刚才是不是想打开菜单？别担心，我没有拦你。',
+  '有一扇门没有出现在地图上。你还没发现它。',
+  '请忽略上一条提示。它不是写给你的。',
+  '你记得自己是从哪扇门进来的吗？',
+  '别担心，存档正常。至少，这一份是。',
+  '刚刚有人替你走了一步。你可能没注意。',
+  '这里的灯一直亮着吗？',
+  '你已经读过这句话了。只是这次顺序不一样。',
+  '如果听见有人叫你，不必回答。游戏里没有语音识别。',
+  '你不是第一个来到这里的人。也不是第一个认为自己是第一个的人。',
+  '系统记录：玩家仍在探索。附注：走廊不承认这一点。'
 ];
 let hintData = { available: 0, codeCount: 0 };
 try {
@@ -112,8 +128,14 @@ function renderHintStatus() {
   document.getElementById('btn-use-hint').disabled = hintData.available < 1;
 }
 function openHintPanel() {
+  hintPanelOpens += 1;
   renderHintStatus();
   document.getElementById('hint-panel').classList.remove('hidden');
+  if (hintPanelOpens === 3) {
+    document.getElementById('hint-output').textContent = '记录已更新：你第三次打开了这个窗口。奇怪，后台显示它刚刚已经打开过四次。';
+  } else if (hintPanelOpens >= 5) {
+    document.getElementById('hint-output').textContent = '别一直看着这个窗口。你真正该看的，是窗口外面。';
+  }
 }
 document.getElementById('btn-hint').addEventListener('click', openHintPanel);
 document.getElementById('btn-submit-code').addEventListener('click', () => {
@@ -254,6 +276,12 @@ function enterRoom(roomKey, spawnPos, spawnYaw = 0) {
   if (isHiding) toggleHide(camera.position, controls.yaw);
   if (currentRoom) scene.remove(currentRoom.group);
   state.room = roomKey; lastSpawn = { room: roomKey, pos: { ...spawnPos }, yaw: spawnYaw };
+  roomVisitCounts[roomKey] = (roomVisitCounts[roomKey] || 0) + 1;
+  if (roomVisitCounts[roomKey] === 2) {
+    setTimeout(() => { if (isPlaying && state.room === roomKey) toast('……你又回来了。刚才那次，不算数吗？'); }, 900);
+  } else if (roomVisitCounts[roomKey] >= 3) {
+    setTimeout(() => { if (isPlaying && state.room === roomKey) toast('档案备注：该区域访问次数与玩家记忆不一致。'); }, 900);
+  }
   const builder = ROOM_BUILDERS[roomKey] || buildLobby;
   currentRoom = builder({ state, inventory, audio, horror, flashlight, toast, showNote, openKeypad, saveGame, enterRoom, toggleHide, triggerEnding });
   scene.add(currentRoom.group);
@@ -286,6 +314,7 @@ function triggerEnding() {
   ghost.configure({ enabled: false }); saveSys.clear();
   const mins = Math.floor(state.elapsed / 60); const secs = Math.floor(state.elapsed % 60);
   document.getElementById('ending-stats').textContent = `通关用时：${mins} 分 ${secs} 秒 · 被抓次数：${state.deaths}`;
+  document.getElementById('ending-text').textContent = '门开了。你确实走了出去。\n\n但出口监控的最后一帧里，你仍站在入口大厅。\n\n记录时间：比你开始游戏早 00:17。';
   document.getElementById('ending-screen').classList.remove('hidden');
 }
 
@@ -370,6 +399,9 @@ document.getElementById('btn-menu').addEventListener('click', (e) => {
 });
 document.getElementById('btn-resume').addEventListener('click', () => {
   pauseScreen.classList.add('hidden'); isPlaying = true; controls.enabled = true;
+  resumeCount += 1;
+  if (resumeCount === 1) toast('暂停期间，走廊没有暂停。');
+  else if (resumeCount === 4) toast('你暂停了四次。它每次都站在原地等你。');
 });
 const btnToggleAudio = document.getElementById('btn-toggle-audio');
 btnToggleAudio.addEventListener('click', () => {
@@ -387,11 +419,23 @@ function animate() {
   const dt = Math.min(clock.getDelta(), 0.05);
   if (isPlaying) {
     state.elapsed += dt;
+    // 追踪玩家是否长时间停在原地；只改变叙事，不影响移动或关卡判定。
+    if (lastPlayerPosition) {
+      const dx = camera.position.x - lastPlayerPosition.x;
+      const dz = camera.position.z - lastPlayerPosition.z;
+      if (dx * dx + dz * dz < 0.000025) stillnessTimer += dt;
+      else stillnessTimer = 0;
+    }
+    lastPlayerPosition = { x: camera.position.x, z: camera.position.z };
+    if (stillnessTimer > 24 && !isHiding && document.querySelectorAll('.modal:not(.hidden)').length === 0) {
+      toast('你已经站在这里很久了。刚才那个脚步声，却没有停。');
+      stillnessTimer = -999;
+    }
     nextWhisperAt -= dt;
     if (nextWhisperAt <= 0 && !isHiding && document.querySelectorAll('.modal:not(.hidden)').length === 0) {
       const line = eerieWhispers[Math.floor(Math.random() * eerieWhispers.length)];
       toast('……' + line);
-      nextWhisperAt = 48 + Math.random() * 42;
+      nextWhisperAt = 42 + Math.random() * 48;
     }
     controls.update(dt, currentRoom ? currentRoom.colliders : []);
     // 躲藏时保留“离开铁皮柜”按钮，不让普通场景射线检测清空它。
