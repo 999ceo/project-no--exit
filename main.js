@@ -42,6 +42,27 @@ const saveSys = new SaveSystem();
 
 controls.onStep = (sprint) => audio.playStep(sprint);
 
+const orientationGuide = document.getElementById('orientation-guide');
+const portraitContinue = document.getElementById('btn-portrait-continue');
+function requestLandscapeMode() {
+  document.body.classList.add('game-active');
+  document.body.classList.remove('portrait-ok');
+  // Android Chromium may support this after a user gesture; iOS Safari commonly does not.
+  try {
+    if (screen.orientation && typeof screen.orientation.lock === 'function') {
+      screen.orientation.lock('landscape').catch(() => {});
+    }
+  } catch (e) {}
+}
+function stopGameOrientationGuide() {
+  document.body.classList.remove('game-active', 'portrait-ok');
+}
+portraitContinue.addEventListener('click', () => document.body.classList.add('portrait-ok'));
+window.addEventListener('orientationchange', () => {
+  if (window.matchMedia('(orientation: landscape)').matches) document.body.classList.remove('portrait-ok');
+});
+
+
 let state = {
   room: 'lobby', pos: { x: 0, z: 3.2 }, yaw: 0, elapsed: 0, deaths: 0, lives: 3,
   flags: { chairMoved: false, corridorUnlocked: false, wardUnlocked: false, basementUnlocked: false, morgueUnlocked: false, powerOn: false }
@@ -335,6 +356,7 @@ function enterRoom(roomKey, spawnPos, spawnYaw = 0) {
 }
 
 function onPlayerCaught() {
+  stopGameOrientationGuide();
   isPlaying = false; controls.enabled = false; interact.enabled = false; controls.resetInput();
   state.deaths += 1; state.lives = Math.max(0, state.lives - 1); updateLivesUI();
   audio.playJumpscare(); jumpscareEl.classList.remove('hidden');
@@ -354,6 +376,7 @@ function onPlayerCaught() {
 }
 
 function triggerEnding() {
+  stopGameOrientationGuide();
   isPlaying = false; controls.enabled = false; interact.enabled = false; controls.resetInput();
   ghost.configure({ enabled: false }); saveSys.clear();
   const mins = Math.floor(state.elapsed / 60); const secs = Math.floor(state.elapsed % 60);
@@ -395,6 +418,7 @@ function startNewGame() {
   enterRoom('lobby', state.pos, state.yaw);
   startScreen.classList.add('hidden'); pauseScreen.classList.add('hidden'); deathScreen.classList.add('hidden'); endingScreen.classList.add('hidden');
   isPlaying = true; controls.enabled = true; interact.enabled = true;
+  requestLandscapeMode();
   if (campaignMemory.playthroughs === 2) {
     setTimeout(() => { if (isPlaying) toast('欢迎回来。奇怪，档案里写着你还没有离开过。'); }, 3400);
   } else if (campaignMemory.playthroughs > 2) {
@@ -437,6 +461,7 @@ function continueGame() {
   inventory.loadItems(Array.isArray(saved.items) ? saved.items : []);
   enterRoom(state.room, state.pos, state.yaw);
   startScreen.classList.add('hidden'); isPlaying = true; controls.enabled = true; interact.enabled = true;
+  requestLandscapeMode();
   toast('已读取上次进度');
 }
 
@@ -447,13 +472,14 @@ document.getElementById('btn-restart').addEventListener('click', startNewGame);
 document.getElementById('btn-retry').addEventListener('click', () => {
   deathScreen.classList.add('hidden');
   if (state.lives <= 0) startNewGame();
-  else { enterRoom(lastSpawn.room, lastSpawn.pos, lastSpawn.yaw); isPlaying = true; controls.enabled = true; interact.enabled = true; }
+  else { enterRoom(lastSpawn.room, lastSpawn.pos, lastSpawn.yaw); isPlaying = true; controls.enabled = true; interact.enabled = true; requestLandscapeMode(); }
 });
 document.getElementById('btn-menu').addEventListener('click', (e) => {
-  e.stopPropagation(); isPlaying = false; controls.enabled = false; controls.resetInput(); pauseScreen.classList.remove('hidden');
+  e.stopPropagation(); isPlaying = false; controls.enabled = false; controls.resetInput(); stopGameOrientationGuide(); pauseScreen.classList.remove('hidden');
 });
 document.getElementById('btn-resume').addEventListener('click', () => {
   pauseScreen.classList.add('hidden'); isPlaying = true; controls.enabled = true;
+  requestLandscapeMode();
   resumeCount += 1;
   if (resumeCount === 1) toast('暂停期间，走廊没有暂停。');
   else if (resumeCount === 4) toast('你暂停了四次。它每次都站在原地等你。');
