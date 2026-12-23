@@ -16,6 +16,7 @@ export class GhostAI {
     const g = new THREE.Group();
     const robeMat = new THREE.MeshStandardMaterial({ color: 0x111014, roughness: 1.0 });
     const skinMat = new THREE.MeshStandardMaterial({ color: 0xb9b2a8, roughness: 0.92 });
+    this.headMat = skinMat;
     const hairMat = new THREE.MeshStandardMaterial({ color: 0x08080a, roughness: 0.98 });
     const shadowMat = new THREE.MeshStandardMaterial({ color: 0x171317, roughness: 1.0 });
     const makeMesh = (geo, mat, x, y, z, parent = g) => {
@@ -195,4 +196,5 @@ export class GhostAI {
       if (this.dangerEl) this.dangerEl.style.opacity = '0';
       if (onCatch) onCatch();
     }
-  }}
+  }
+}
