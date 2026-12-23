@@ -18,6 +18,14 @@
 </head>
 <body>
   <div id="game-container"></div>
+  <div id="orientation-guide" class="hidden" role="dialog" aria-live="polite">
+    <div class="orientation-card">
+      <div class="orientation-icon" aria-hidden="true">↻</div>
+      <strong>建议横屏游玩</strong>
+      <p>请关闭手机的竖屏方向锁定，再将手机横过来，获得完整视野和操作空间。</p>
+      <button id="btn-portrait-continue" type="button">暂时无法横屏，继续游戏</button>
+    </div>
+  </div>
   <div id="vignette"></div>
   <div id="danger-vignette"></div>
   <div id="glitch-overlay"></div>
