@@ -54,6 +54,7 @@
     <button id="btn-inventory" class="hud-btn" type="button">背包 (0)</button>
     <button id="btn-flashlight" class="hud-btn active" type="button">手电筒: 开</button>
     <button id="btn-menu" class="hud-btn" type="button">菜单</button>
+    <button id="btn-shop" class="hud-btn shop-entry" type="button">蒋介币</button>
   </div>
 
   <!-- 简易背包栏 -->
@@ -112,6 +113,7 @@
       <p class="title-tip">戴上耳机 · 7大诡异区域 + 2种鬼NPC + 3条命限制<br>危急时立刻关手电筒并躲进铁皮柜！</p>
       <div class="menu-btns">
         <button id="btn-new-game" class="primary-btn" type="button">开始逃生</button>
+        <button id="btn-shop-start" class="secondary-btn" type="button">蒋介币商城</button>
         <button id="btn-continue" class="secondary-btn hidden" type="button">继续存档</button>
       </div>
     </div>
@@ -123,6 +125,7 @@
       <h2>已暂停</h2>
       <div class="menu-btns">
         <button id="btn-resume" class="primary-btn" type="button">继续探索</button>
+        <button id="btn-shop-pause" class="secondary-btn" type="button">蒋介币商城</button>
         <button id="btn-toggle-audio" class="secondary-btn" type="button">音效: 开</button>
         <button id="btn-restart" class="secondary-btn" type="button">重新开始</button>
       </div>
@@ -151,6 +154,27 @@
       <div class="menu-btns">
         <button id="btn-play-again" class="primary-btn" type="button">再玩一次</button>
       </div>
+    </div>
+  </div>
+
+
+  <!-- 蒋介币商城：演示经济系统，不接入真实支付 -->
+  <div id="shop-panel" class="modal hidden">
+    <div class="modal-card shop-card">
+      <div class="modal-header">
+        <span>蒋介币补给站</span>
+        <button class="close-btn" data-close="shop-panel" type="button">关闭</button>
+      </div>
+      <div class="shop-wallet">
+        <div>当前棍木 <strong id="wood-balance">0</strong></div>
+        <div>蒋介币 <strong id="coin-balance">0</strong></div>
+      </div>
+      <p class="shop-caption">兑换比例：1 棍木 = 6 蒋介币</p>
+      <div class="shop-section-title">棍木补给 · 演示充值</div>
+      <div id="recharge-list" class="recharge-grid"></div>
+      <p class="shop-disclaimer">演示功能：点击仅增加本地游戏币，不接入支付、不扣款。</p>
+      <div class="shop-section-title">生存道具</div>
+      <div id="shop-items" class="shop-items"></div>
     </div>
   </div>
 
