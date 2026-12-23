@@ -77,10 +77,16 @@ function toggleHide(lockerPos, rotY) {
     preHidePos = camera.position.clone(); controls.lockedPosition = true;
     flashlight.toggle(false, true); hideOverlay.classList.remove('hidden');
     camera.position.set(lockerPos.x, CONFIG.player.eyeHeight, lockerPos.z); controls.setLook(rotY, 0);
+    // 玩家位于柜体内部时，射线可能无法命中柜门；提供明确的“离开”交互目标，避免被困在柜中。
+    interact.currentTarget = { label: '离开铁皮柜', onInteract: () => toggleHide(lockerPos, rotY) };
+    interact.btn.textContent = '离开铁皮柜';
+    interact.btn.classList.add('visible');
     toast('已躲进铁皮柜，屏住呼吸…');
   } else {
     controls.lockedPosition = false; hideOverlay.classList.add('hidden');
     if (preHidePos) camera.position.copy(preHidePos);
+    interact.currentTarget = null;
+    interact.btn.classList.remove('visible');
   }
 }
 
@@ -210,7 +216,8 @@ function animate() {
   if (isPlaying) {
     state.elapsed += dt;
     controls.update(dt, currentRoom ? currentRoom.colliders : []);
-    interact.update(currentRoom ? currentRoom.interactables : []);
+    // 躲藏时保留“离开铁皮柜”按钮，不让普通场景射线检测清空它。
+    if (!isHiding) interact.update(currentRoom ? currentRoom.interactables : []);
     horror.update(dt, currentRoom ? currentRoom.lights : []);
     ghost.update(dt, camera.position, isHiding, flashlight.isOn, controls.isSprinting, onPlayerCaught);
   }
