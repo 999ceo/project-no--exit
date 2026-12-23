@@ -33,3 +33,23 @@
 .hint-use-btn:disabled{opacity:.35}
 #hint-output{min-height:64px;padding:12px;border-left:2px solid rgba(145,45,45,.7);background:rgba(0,0,0,.4);color:#d6c9c9;font-size:13px;line-height:1.8;white-space:normal}
 @media(max-height:620px){.hint-card{max-height:88vh;overflow-y:auto}.hint-intro{margin:3px 0 8px}.hint-status{margin:8px 0}}
+
+
+/* 手机方向适配：优先横屏，不支持方向锁定时提供可关闭的引导 */
+#orientation-guide{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;padding:24px;background:rgba(0,0,0,.96);text-align:center}
+#orientation-guide .orientation-card{width:min(360px,90vw);padding:26px 22px;border:1px solid rgba(226,190,112,.35);border-radius:12px;background:linear-gradient(160deg,#171519,#080809);box-shadow:0 18px 60px #000}
+.orientation-icon{font-size:48px;line-height:1;color:#d8b875;margin-bottom:18px;animation:orientation-turn 2.4s ease-in-out infinite}
+@keyframes orientation-turn{0%,100%{transform:rotate(0)}50%{transform:rotate(90deg)}}
+.orientation-card strong{display:block;font-size:19px;letter-spacing:2px;color:#f1dfbb;margin-bottom:12px}
+.orientation-card p{font-size:13px;line-height:1.8;color:#aaa;margin-bottom:20px}
+#btn-portrait-continue{width:100%;padding:12px 14px;border:1px solid rgba(226,190,112,.45);border-radius:6px;background:#30271d;color:#f3dfb2;font-size:13px}
+@media (orientation:portrait) and (max-width:900px){
+  body.game-active:not(.portrait-ok) #orientation-guide{display:flex}
+  body.game-active.portrait-ok #hud-top-left{max-width:56vw}
+  body.game-active.portrait-ok #objective-label{max-width:54vw;font-size:10px}
+  body.game-active.portrait-ok #hud-top-right{top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right))}
+  body.game-active.portrait-ok #hud-controls{right:max(8px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));gap:5px}
+  body.game-active.portrait-ok .hud-btn{padding:8px 9px;font-size:11px}
+  body.game-active.portrait-ok #joystick-base{width:96px;height:96px}
+  body.game-active.portrait-ok #interact-btn{bottom:max(16px,env(safe-area-inset-bottom));left:42%}
+}
