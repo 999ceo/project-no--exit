@@ -71,6 +71,63 @@ function showNote(title, body) {
   document.getElementById('note-panel').classList.remove('hidden');
 }
 
+const WALLET_KEY = 'project_no_exit_wallet_v1';
+const rechargeTiers = [1, 6, 30, 68, 98, 128, 328, 648];
+const shopGoods = [
+  { id: 'battery', name: '应急电池', desc: '立即恢复 35% 手电电量。', price: 18, buy: () => { flashlight.battery = Math.min(100, flashlight.battery + 35); } },
+  { id: 'medkit', name: '急救包', desc: '恢复 1 次机会，最多 3 次。', price: 60, buy: () => { if (state.lives >= 3) return false; state.lives += 1; updateLivesUI(); } },
+  { id: 'stamina', name: '肾上腺素', desc: '立即恢复全部奔跑体力。', price: 12, buy: () => { controls.stamina = 100; if (controls.staminaFill) controls.staminaFill.style.width = '100%'; } }
+];
+let wallet = { wood: 0, coins: 0 };
+try {
+  const storedWallet = JSON.parse(localStorage.getItem(WALLET_KEY) || 'null');
+  if (storedWallet && Number.isFinite(storedWallet.wood) && Number.isFinite(storedWallet.coins)) {
+    wallet = { wood: Math.max(0, storedWallet.wood), coins: Math.max(0, storedWallet.coins) };
+  }
+} catch (e) {}
+function saveWallet() {
+  try { localStorage.setItem(WALLET_KEY, JSON.stringify(wallet)); } catch (e) {}
+}
+function renderShop() {
+  document.getElementById('wood-balance').textContent = wallet.wood.toLocaleString('zh-CN');
+  document.getElementById('coin-balance').textContent = wallet.coins.toLocaleString('zh-CN');
+  const rechargeList = document.getElementById('recharge-list');
+  rechargeList.innerHTML = '';
+  rechargeTiers.forEach((wood) => {
+    const coins = wood * 6;
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'recharge-option';
+    btn.innerHTML = '<strong>' + wood + ' 棍木</strong><span>获得 ' + coins.toLocaleString('zh-CN') + ' 蒋介币</span><em>演示领取 · 不扣款</em>';
+    btn.addEventListener('click', () => {
+      wallet.wood += wood; wallet.coins += coins; saveWallet(); renderShop();
+      toast('演示到账：+' + wood + ' 棍木 / +' + coins + ' 蒋介币');
+    });
+    rechargeList.appendChild(btn);
+  });
+  const goodsList = document.getElementById('shop-items');
+  goodsList.innerHTML = '';
+  shopGoods.forEach((good) => {
+    const row = document.createElement('div'); row.className = 'shop-item';
+    const info = document.createElement('div');
+    info.innerHTML = '<strong>' + good.name + '</strong><span>' + good.desc + '</span><span>售价：' + good.price + ' 蒋介币</span>';
+    const buyBtn = document.createElement('button'); buyBtn.type = 'button'; buyBtn.textContent = '兑换';
+    buyBtn.addEventListener('click', () => {
+      if (wallet.coins < good.price) { toast('蒋介币不足，先领取演示补给'); return; }
+      if (good.buy() === false) { toast('当前状态不需要该道具'); return; }
+      wallet.coins -= good.price; saveWallet(); renderShop(); saveGame();
+      toast('兑换成功：' + good.name);
+    });
+    row.append(info, buyBtn); goodsList.appendChild(row);
+  });
+}
+function openShop() {
+  renderShop();
+  document.getElementById('shop-panel').classList.remove('hidden');
+}
+document.getElementById('btn-shop-start').addEventListener('click', openShop);
+document.getElementById('btn-shop').addEventListener('click', openShop);
+document.getElementById('btn-shop-pause').addEventListener('click', openShop);
+
 function toggleHide(lockerPos, rotY) {
   isHiding = !isHiding; audio.playClick();
   if (isHiding) {
