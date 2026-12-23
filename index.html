@@ -54,7 +54,7 @@
     <button id="btn-inventory" class="hud-btn" type="button">背包 (0)</button>
     <button id="btn-flashlight" class="hud-btn active" type="button">手电筒: 开</button>
     <button id="btn-menu" class="hud-btn" type="button">菜单</button>
-    <button id="btn-shop" class="hud-btn shop-entry" type="button">蒋介币</button>
+    <button id="btn-shop" class="hud-btn shop-entry" type="button">蒋介币</button><button id="btn-hint" class="hud-btn" type="button">提示 / 密令</button>
   </div>
 
   <!-- 简易背包栏 -->
@@ -158,6 +158,7 @@
   </div>
 
 
+<div id="hint-panel" class="modal hidden"><div class="modal-card hint-card"><div class="modal-header"><span>档案室 · 未登记的声音</span><button class="close-btn" data-close="hint-panel" type="button">关闭</button></div><p class="hint-intro">输入密令，领取一次提示。没人告诉你这段文字是谁留下的。</p><div class="hint-code-row"><input id="hint-code-input" type="text" maxlength="24" autocomplete="off" placeholder="输入隐藏密令" /><button id="btn-submit-code" type="button">确认</button></div><div class="hint-status">可用提示：<strong id="hint-count">0</strong> 次</div><button id="btn-use-hint" class="hint-use-btn" type="button">使用一次提示</button><div id="hint-output" aria-live="polite">“你确定想知道吗？”</div></div></div>
   <!-- 蒋介币商城：演示经济系统，不接入真实支付 -->
   <div id="shop-panel" class="modal hidden">
     <div class="modal-card shop-card">
