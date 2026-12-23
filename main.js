@@ -112,8 +112,9 @@ document.querySelectorAll('.close-btn').forEach((btn) => {
   btn.addEventListener('click', () => document.getElementById(btn.dataset.close).classList.add('hidden'));
 });
 
-function saveGame() {
-  state.pos = { x: camera.position.x, z: camera.position.z }; state.yaw = controls.yaw;
+function saveGame(positionOverride = null) {
+  const savePosition = positionOverride || camera.position;
+  state.pos = { x: savePosition.x, z: savePosition.z }; state.yaw = controls.yaw;
   saveSys.save({ state, items: inventory.items, battery: flashlight.battery });
 }
 
@@ -158,6 +159,16 @@ function triggerEnding() {
 
 const startScreen = document.getElementById('start-screen');
 const pauseScreen = document.getElementById('pause-screen');
+
+// 离开页面或切到后台时保存当前位置；若正在躲藏，则保存进柜前的位置，避免读档后卡在柜体碰撞箱内。
+function saveBeforeLeaving() {
+  if (!currentRoom || !startScreen.classList.contains('hidden')) return;
+  saveGame(isHiding && preHidePos ? preHidePos : camera.position);
+}
+window.addEventListener('pagehide', saveBeforeLeaving);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') saveBeforeLeaving();
+});
 const deathScreen = document.getElementById('death-screen');
 const endingScreen = document.getElementById('ending-screen');
 const btnContinue = document.getElementById('btn-continue');
