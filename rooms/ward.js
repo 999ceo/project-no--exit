@@ -54,6 +54,13 @@ export function buildWard(ctx) {
     });
   }
 
+  // 可选档案：病房患者记录
+  const patientRecord = addBox(0.42, 0.05, 0.3, 3.8, 0.92, 3.7, new THREE.MeshStandardMaterial({ color: 0xd8cfb8, emissive: 0x211b10, roughness: 0.95 }), false);
+  interactables.push({
+    mesh: patientRecord, label: '阅读 患者记录',
+    onInteract: () => ctx.showNote('患者记录 · 03号', '姓名：林某\n入院原因：反复声称走廊尽头有人呼唤自己的名字。\n\n夜间观察：患者坚称，病房里的脚步声并不是从门外传来的。\n\n值班备注：请勿回应空床传出的敲击声。')
+  });
+
   const exitDoor = addBox(0.25, 2.4, 1.5, 5.82, 1.2, 0, new THREE.MeshStandardMaterial({ color: 0x2d3336 }), false);
   interactables.push({
     mesh: exitDoor, label: '返回 无尽走廊',
