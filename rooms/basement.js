@@ -72,6 +72,13 @@ export function buildBasement(ctx) {
     }
   });
 
+  // 可选档案：地下室值班日志
+  const shiftLog = addBox(0.42, 0.05, 0.3, -5.1, 0.92, 4.8, new THREE.MeshStandardMaterial({ color: 0xd8cfb8, emissive: 0x211b10, roughness: 0.95 }), false);
+  interactables.push({
+    mesh: shiftLog, label: '阅读 值班日志',
+    onInteract: () => ctx.showNote('地下室值班日志', '02:13 —— 总电源再次跳闸。\n02:19 —— 西侧铁门刷卡记录显示：门内有人，门外却没有刷卡记录。\n02:26 —— 两根保险丝已拆下，分别暂存于病房与地下室。\n\n最后一行被反复描粗：如果听见有人在配电箱后面说话，不要回答。')
+  });
+
   const backDoor = addBox(1.5, 2.4, 0.25, 0, 1.2, 6.8, new THREE.MeshStandardMaterial({ color: 0x3b2c26 }), false);
   interactables.push({
     mesh: backDoor, label: '返回 无尽走廊',
