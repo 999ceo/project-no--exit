@@ -57,6 +57,7 @@ const hideOverlay = document.getElementById('hide-overlay');
 const jumpscareEl = document.getElementById('jumpscare-overlay');
 const toastEl = document.getElementById('toast-msg');
 let toastTimer = null;
+let nextWhisperAt = 48 + Math.random() * 28;
 
 function updateLivesUI() {
   if (livesVal) livesVal.textContent = state.lives > 0 ? '♥'.repeat(state.lives) : '已耗尽';
@@ -72,6 +73,80 @@ function showNote(title, body) {
 }
 
 const WALLET_KEY = 'project_no_exit_wallet_v1';
+
+const HINT_KEY = 'project_no_exit_hints_v1';
+const SECRET_CODE = '特朗普高市早苗99';
+const roomHints = {
+  lobby: '别急着找门。西侧那张小桌上，有东西一直在等你。',
+  corridor: '墙上的数字缺了两位。把散落的记录拼起来，答案就在里面。',
+  ward: '床边比病床上更值得检查。钥匙和保险丝都在那里。',
+  archive: '别只盯着书架。门卡就在档案室里，仔细查看周围。',
+  basement: '你需要两根保险丝。少一根，电力就不会恢复。',
+  morgue: '出口密钥就在解剖台附近。别把那张记录当成普通废纸。',
+  finalDoor: '你已经拿到需要的东西了。回想病房与停尸间留下的数字。'
+};
+const eerieWhispers = [
+  '别回头。刚才那一步，不是你走出来的。',
+  '你刚刚经过的那扇门……刚才明明是关着的。',
+  '不要数脚步声。这里只有你一个人，对吧？',
+  '有人把你的名字写在了下一页。你还没翻开它。',
+  '灯灭的时候，别确认身后有没有人。',
+  '你听见的不是回声。回声不会比你慢半拍。',
+  '监控里只有你。可画面里有两道影子。',
+  '你可以继续走。它知道你会这么选。',
+  '刚才那句话不是系统提示。至少，不是我写的。',
+  '如果你觉得这里很安静，那就说明它已经停下来了。'
+];
+let hintData = { available: 0, codeCount: 0 };
+try {
+  const savedHints = JSON.parse(localStorage.getItem(HINT_KEY) || 'null');
+  if (savedHints && Number.isFinite(savedHints.available) && Number.isFinite(savedHints.codeCount)) {
+    hintData = { available: Math.max(0, savedHints.available), codeCount: Math.max(0, savedHints.codeCount) };
+  }
+} catch (e) {}
+function saveHints() {
+  try { localStorage.setItem(HINT_KEY, JSON.stringify(hintData)); } catch (e) {}
+}
+function renderHintStatus() {
+  document.getElementById('hint-count').textContent = hintData.available;
+  document.getElementById('btn-use-hint').disabled = hintData.available < 1;
+}
+function openHintPanel() {
+  renderHintStatus();
+  document.getElementById('hint-panel').classList.remove('hidden');
+}
+document.getElementById('btn-hint').addEventListener('click', openHintPanel);
+document.getElementById('btn-submit-code').addEventListener('click', () => {
+  const input = document.getElementById('hint-code-input');
+  if (input.value.trim() !== SECRET_CODE) {
+    document.getElementById('hint-output').textContent = '密令不正确。嘘……它好像听见你输入的声音了。';
+    audio.playLocked();
+    return;
+  }
+  hintData.available += 1;
+  hintData.codeCount += 1;
+  saveHints(); renderHintStatus(); input.value = '';
+  const output = document.getElementById('hint-output');
+  if (hintData.codeCount === 3) {
+    output.textContent = '提示已到账。彩蛋：你输入第三次的时候，屏幕另一边也有人跟着念了一遍。';
+    toast('你确定只有你在输入吗？');
+  } else {
+    output.textContent = '提示次数 +1。别高兴得太早——有些答案并不想被找到。';
+    toast('获得一次提示。它似乎也知道了密令。');
+  }
+  audio.playClick();
+});
+document.getElementById('hint-code-input').addEventListener('keydown', (event) => {
+  if (event.key === 'Enter') document.getElementById('btn-submit-code').click();
+});
+document.getElementById('btn-use-hint').addEventListener('click', () => {
+  if (hintData.available < 1) return;
+  hintData.available -= 1; saveHints(); renderHintStatus();
+  const hint = roomHints[state.room] || '仔细观察当前区域。你忽略的东西，可能一直都在那里。';
+  document.getElementById('hint-output').textContent = '【当前区域提示】' + hint;
+  audio.playClick();
+});
+
 const rechargeTiers = [1, 6, 30, 68, 98, 128, 328, 648];
 const shopGoods = [
   { id: 'battery', name: '应急电池', desc: '立即恢复 35% 手电电量。', price: 18, buy: () => { flashlight.battery = Math.min(100, flashlight.battery + 35); } },
@@ -312,6 +387,12 @@ function animate() {
   const dt = Math.min(clock.getDelta(), 0.05);
   if (isPlaying) {
     state.elapsed += dt;
+    nextWhisperAt -= dt;
+    if (nextWhisperAt <= 0 && !isHiding && document.querySelectorAll('.modal:not(.hidden)').length === 0) {
+      const line = eerieWhispers[Math.floor(Math.random() * eerieWhispers.length)];
+      toast('……' + line);
+      nextWhisperAt = 48 + Math.random() * 42;
+    }
     controls.update(dt, currentRoom ? currentRoom.colliders : []);
     // 躲藏时保留“离开铁皮柜”按钮，不让普通场景射线检测清空它。
     if (!isHiding) interact.update(currentRoom ? currentRoom.interactables : []);
