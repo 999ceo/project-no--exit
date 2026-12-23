@@ -47,7 +47,7 @@ export class GhostAI {
     makeMesh(new THREE.SphereGeometry(0.026, 12, 10), eyeWhiteMat, -0.073, 0.022, 0.169, headPivot);
     makeMesh(new THREE.SphereGeometry(0.022, 12, 10), eyeWhiteMat, 0.075, 0.007, 0.168, headPivot);
     this.eyeMat = new THREE.MeshBasicMaterial({ color: 0x160909 });
-    makeMesh(new THREE.SphereGeometry(0.012, 8, 8), this.eyeMat, -0.061, 0.019, 0. nineteenth || 0. nineteenth, headPivot);
+    makeMesh(new THREE.SphereGeometry(0.012, 8, 8), this.eyeMat, -0.061, 0.019, 0.19, headPivot);
     makeMesh(new THREE.SphereGeometry(0.010, 8, 8), this.eyeMat, 0.083, 0.004, 0.189, headPivot);
 
     // 瘦长鼻梁与几乎抿成一条线的嘴
