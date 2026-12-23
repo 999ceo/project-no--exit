@@ -382,7 +382,8 @@ if (saveSys.hasSave()) btnContinue.classList.remove('hidden');
 
 function startNewGame() {
   audio.init(); saveSys.clear();
-  if (campaignMemory.currentRunRooms.length) campaignMemory.lastRunRooms = [...campaignMemory.currentRunRooms];
+  roomVisitCounts = {}; stillnessTimer = 0; lastPlayerPosition = null;
+  if (campaignMemory.playthroughs > 0 && campaignMemory.currentRunRooms.length) campaignMemory.lastRunRooms = [...campaignMemory.currentRunRooms];
   campaignMemory.currentRunRooms = [];
   campaignMemory.playthroughs += 1;
   saveCampaignMemory();
@@ -395,14 +396,15 @@ function startNewGame() {
   startScreen.classList.add('hidden'); pauseScreen.classList.add('hidden'); deathScreen.classList.add('hidden'); endingScreen.classList.add('hidden');
   isPlaying = true; controls.enabled = true; interact.enabled = true;
   if (campaignMemory.playthroughs === 2) {
-    setTimeout(() => { if (isPlaying) toast('欢迎回来。奇怪，档案里写着你还没有离开过。'); }, 1800);
+    setTimeout(() => { if (isPlaying) toast('欢迎回来。奇怪，档案里写着你还没有离开过。'); }, 3400);
   } else if (campaignMemory.playthroughs > 2) {
-    setTimeout(() => { if (isPlaying) toast('第 ' + campaignMemory.playthroughs + ' 次记录已建立。它已经不再询问你是谁。'); }, 1800);
+    setTimeout(() => { if (isPlaying) toast('第 ' + campaignMemory.playthroughs + ' 次记录已建立。它已经不再询问你是谁。'); }, 3400);
   }
 }
 
 function continueGame() {
   audio.init();
+  roomVisitCounts = {}; stillnessTimer = 0; lastPlayerPosition = null;
   const saved = saveSys.load();
   if (!saved || !saved.state || typeof saved.state !== 'object') {
     toast('存档无法读取，已为你开启新游戏');
