@@ -44,6 +44,13 @@ export function buildMorgue(ctx) {
     });
   }
 
+  // 可选档案：停尸间事故报告
+  const incidentReport = addBox(0.42, 0.05, 0.3, 3.8, 0.92, -3.4, new THREE.MeshStandardMaterial({ color: 0xd8cfb8, emissive: 0x211b10, roughness: 0.95 }), false);
+  interactables.push({
+    mesh: incidentReport, label: '阅读 事故报告',
+    onInteract: () => ctx.showNote('停尸间事故报告', '事故编号：B2-061\n\n工作人员报告：停尸间的金属抽屉在夜间会自行开启。监控画面中，走廊始终空无一人。\n\n补充记录：出口密码被分成两部分，前半段写在病房，后半段留在停尸间。\n\n签字栏没有姓名，只有一句话：我已经离开这里了。')
+  });
+
   const backDoor = addBox(0.25, 2.4, 1.5, 5.82, 1.2, 0, new THREE.MeshStandardMaterial({ color: 0x263236 }), false);
   interactables.push({
     mesh: backDoor, label: '返回 地下室',
