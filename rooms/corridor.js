@@ -32,6 +32,30 @@ export function buildCorridor(ctx) {
   const creepySign = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.7), new THREE.MeshBasicMaterial({ map: createSignTexture('病房密码前半段\n0 4 _ _', '#1a1a1a', '#d85555', 46) }));
   creepySign.rotation.y = Math.PI / 2; creepySign.position.set(-2.48, 1.8, 3.0); group.add(creepySign);
 
+  // 隐藏密令涂鸦：刻在走廊西墙上，低对比度、破损边缘，不做成醒目的任务牌。
+  const codeCanvas = document.createElement('canvas');
+  codeCanvas.width = 1024; codeCanvas.height = 256;
+  const codeCtx = codeCanvas.getContext('2d');
+  codeCtx.clearRect(0, 0, 1024, 256);
+  codeCtx.save(); codeCtx.translate(512, 128); codeCtx.rotate(-0.025);
+  codeCtx.font = 'bold 104px sans-serif'; codeCtx.textAlign = 'center'; codeCtx.textBaseline = 'middle';
+  codeCtx.shadowColor = 'rgba(150, 18, 18, 0.35)'; codeCtx.shadowBlur = 5;
+  codeCtx.fillStyle = 'rgba(142, 48, 43, 0.72)';
+  codeCtx.fillText('特朗普高市早苗99', 0, 0);
+  codeCtx.shadowBlur = 0;
+  // 刮痕穿过字迹，让它更像被人匆忙刻在墙皮上的暗号。
+  for (let i = 0; i < 34; i++) {
+    const x = Math.random() * 900 + 62;
+    const y = Math.random() * 190 + 33;
+    codeCtx.strokeStyle = 'rgba(25, 20, 19, 0.38)';
+    codeCtx.lineWidth = 1 + Math.random() * 3;
+    codeCtx.beginPath(); codeCtx.moveTo(x, y); codeCtx.lineTo(x + (Math.random() - 0.5) * 42, y + (Math.random() - 0.5) * 18); codeCtx.stroke();
+  }
+  codeCtx.restore();
+  const codeTexture = new THREE.CanvasTexture(codeCanvas);
+  const wallCode = new THREE.Mesh(new THREE.PlaneGeometry(2.65, 0.66), new THREE.MeshBasicMaterial({ map: codeTexture, transparent: true, opacity: 0.88, depthWrite: false }));
+  wallCode.rotation.y = Math.PI / 2; wallCode.position.set(-2.485, 1.18, 7.0); group.add(wallCode);
+
   const sideNote = addBox(0.35, 0.48, 0.05, 2.46, 1.5, -5.0, new THREE.MeshStandardMaterial({ color: 0xe8dfc8 }), false);
   interactables.push({
     mesh: sideNote, label: '查看 撕碎的记录',
