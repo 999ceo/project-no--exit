@@ -63,15 +63,22 @@ export class PlayerControls {
     });
     window.addEventListener('mouseup', () => { this.isMouseDragging = false; });
 
-    this.domElement.addEventListener('touchstart', (e) => this._onTouchStart(e), { passive: false });
-    this.domElement.addEventListener('touchmove', (e) => this._onTouchMove(e), { passive: false });
-    this.domElement.addEventListener('touchend', (e) => this._onTouchEnd(e), { passive: false });
-    this.domElement.addEventListener('touchcancel', (e) => this._onTouchEnd(e), { passive: false });
+    // Listen at window level so overlays such as the chapter-door interaction prompt
+    // cannot steal a right-side look gesture before it reaches the renderer canvas.
+    window.addEventListener('touchstart', (e) => this._onTouchStart(e), { passive: false });
+    window.addEventListener('touchmove', (e) => this._onTouchMove(e), { passive: false });
+    window.addEventListener('touchend', (e) => this._onTouchEnd(e), { passive: false });
+    window.addEventListener('touchcancel', (e) => this._onTouchEnd(e), { passive: false });
   }
 
   _onTouchStart(e) {
     if (!this.enabled) return;
-    e.preventDefault();
+    const target = e.target;
+    // Keep HUD buttons clickable; the center interaction prompt may also be used
+    // as the starting point of a right-side camera-drag gesture.
+    if (target && target.closest && target.closest('#hud-controls')) return;
+    const startedOnInteract = !!(target && target.closest && target.closest('#interact-btn'));
+    if (!startedOnInteract) e.preventDefault();
     const halfWidth = window.innerWidth * 0.5;
     for (const touch of e.changedTouches) {
       if (touch.clientX < halfWidth && this.joyTouchId === null) {
