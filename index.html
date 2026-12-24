@@ -122,8 +122,26 @@
       <div class="difficulty-picker"><label for="difficulty-select">选择难度</label><select id="difficulty-select"><option value="lost">Ⅰ · 迷失（入门）</option><option value="uneasy" selected>Ⅱ · 不安（普通）</option><option value="nightmare">Ⅲ · 梦魇（困难）</option><option value="abyss">Ⅳ · 深渊（极难）</option><option value="despair">Ⅴ · 绝望（专家）</option><option value="endless">Ⅵ · 无尽（极限挑战）</option></select><p id="difficulty-desc">适合初次探索，体验完整剧情与基础生存压力。</p></div>
       <div class="menu-btns">
         <button id="btn-new-game" class="primary-btn" type="button">开始逃生</button>
+        <button id="btn-speedrun-open" class="secondary-btn" type="button">前三章速通</button>
         <button id="btn-shop-start" class="secondary-btn" type="button">蒋介币商城</button>
         <button id="btn-continue" class="secondary-btn hidden" type="button">继续存档</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 前三章速通挑战与最佳成绩 -->
+  <div id="speedrun-screen" class="overlay-screen hidden">
+    <div class="title-wrap speedrun-wrap">
+      <div class="title-sub">TIME ATTACK · CHAPTER 01–03</div>
+      <h2>前三章速通</h2>
+      <p class="title-tip">从入口大厅出发，连续完成第1至第3章。进入第4章即结算；正常剧情存档不受影响。</p>
+      <div class="speedrun-records">
+        <div class="speedrun-record-title">最佳成绩 · 按难度记录</div>
+        <div id="speedrun-best-list"></div>
+      </div>
+      <div class="menu-btns">
+        <button id="btn-speedrun-start" class="primary-btn" type="button">开始前三章挑战</button>
+        <button id="btn-speedrun-back" class="secondary-btn" type="button">返回主菜单</button>
       </div>
     </div>
   </div>
