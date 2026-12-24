@@ -456,29 +456,44 @@ function startAutoEscape() {
   document.getElementById('ending-screen').classList.add('hidden');
   document.getElementById('speedrun-cinematic').classList.add('hidden');
 
-  // 出生在最终门前的交互距离内，进入后可立即看到并操作密码锁。
-  enterRoom('finalDoor', { x: 0, z: -1.5 }, 0);
+  // 关闭可能残留的弹窗与旧交互状态，确保传送后能立即操作最终门。
+  document.getElementById('keypad-panel').classList.add('hidden');
+  interact._clear();
+  controls.lockedPosition = false;
+  isHiding = false;
+  // 最终门位于 z=-4.75；出生在 z=-2.35，正对门且处于可靠交互距离内。
+  const finalSpawn = { x: 0, z: -2.35 };
+  enterRoom('finalDoor', finalSpawn, 0);
+  state.pos = { ...finalSpawn };
   isPlaying = true;
   controls.enabled = true;
   interact.enabled = true;
+  interact.update(currentRoom ? currentRoom.interactables : []);
   requestLandscapeMode();
-  toast('前置任务已全部完成。现在，请亲自打开最后一扇门。');
+  toast('所有前置任务已自动完成。出口就在眼前，输入墙上的密码打开最后一扇门。');
 }
 let speedrunCinematicTimers = [];
 function closeSpeedrunCinematic() {
   speedrunCinematicTimers.forEach(clearTimeout);
   speedrunCinematicTimers = [];
   const cinematic = document.getElementById('speedrun-cinematic');
-  if (cinematic) cinematic.classList.add('hidden');
+  if (cinematic) {
+    cinematic.classList.remove('stage-signal','stage-results','stage-hallway','stage-logo');
+    cinematic.classList.add('hidden');
+  }
   endingScreen.classList.remove('hidden');
 }
 function playSpeedrunCinematic() {
   const cinematic = document.getElementById('speedrun-cinematic');
+  if (!cinematic) { endingScreen.classList.remove('hidden'); return; }
+  speedrunCinematicTimers.forEach(clearTimeout);
+  speedrunCinematicTimers = [];
   const stages = ['signal','results','hallway','logo'];
-  cinematic.classList.remove('hidden');
-  stages.forEach((stage, index) => cinematic.classList.toggle('stage-' + stage, index === 0));
+  cinematic.classList.remove('hidden','stage-signal','stage-results','stage-hallway','stage-logo');
+  cinematic.classList.add('stage-signal');
+  // 30 秒完整结算演出：信号干扰 → 结算数据 → 走廊反转 → NO EXIT 标志。
   speedrunCinematicTimers = [
-    setTimeout(() => { stages.forEach(s => cinematic.classList.remove('stage-' + s)); cinematic.classList.add('stage-results'); }, 7000),
+    setTimeout(() => { cinematic.classList.remove('stage-signal'); cinematic.classList.add('stage-results'); }, 7000),
     setTimeout(() => { cinematic.classList.remove('stage-results'); cinematic.classList.add('stage-hallway'); }, 18000),
     setTimeout(() => { cinematic.classList.remove('stage-hallway'); cinematic.classList.add('stage-logo'); }, 27000),
     setTimeout(closeSpeedrunCinematic, 30000)
@@ -494,6 +509,8 @@ function finishSpeedrun() {
   controls.enabled = false;
   interact.enabled = false;
   controls.resetInput();
+  interact._clear();
+  document.getElementById('keypad-panel').classList.add('hidden');
   ghost.configure({ enabled: false });
 
   const records = readSpeedrunRecords();
