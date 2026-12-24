@@ -150,7 +150,8 @@ const WALLET_KEY = 'project_no_exit_wallet_v1';
 
 const HINT_KEY = 'project_no_exit_hints_v1';
 const SECRET_CODE = '特朗普高市早苗99';
-const roomHints = {\n  map_lost: '先看窗边的床位。三份病区记录分散在不同区域；别被走廊尽头的灯光误导。',\n  map_uneasy: '观察铁门上的编号。值班记录不一定在桌面上，留意门边和高处。',\n  map_nightmare: '街区的供电节点不在主路中央，检查卷帘门附近的设备。',\n  map_abyss: '实验终端有规律地闪烁。先检查控制柜，再找隔离门上的编号。',\n  map_despair: '黄色警戒帘后方有通路。不要只盯着正前方的门。',\n  map_endless: '重复出现的门框并不代表回到了原处，留意灯光和地面变化。',
+const roomHints = {
+  map_lost: '先看窗边的床位。三份病区记录分散在不同区域；别被走廊尽头的灯光误导。',\n  map_uneasy: '观察铁门上的编号。值班记录不一定在桌面上，留意门边和高处。',\n  map_nightmare: '街区的供电节点不在主路中央，检查卷帘门附近的设备。',\n  map_abyss: '实验终端有规律地闪烁。先检查控制柜，再找隔离门上的编号。',\n  map_despair: '黄色警戒帘后方有通路。不要只盯着正前方的门。',\n  map_endless: '重复出现的门框并不代表回到了原处，留意灯光和地面变化。',
   lobby: '别急着找门。西侧那张小桌上，有东西一直在等你。',
   corridor: '墙上的数字缺了两位。把散落的记录拼起来，答案就在里面。',
   ward: '床边比病床上更值得检查。钥匙和保险丝都在那里。',
