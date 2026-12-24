@@ -16,8 +16,10 @@ import { buildArchive } from './rooms/archive.js';
 import { buildBasement } from './rooms/basement.js';
 import { buildMorgue } from './rooms/morgue.js';
 import { buildFinalDoor } from './rooms/finalDoor.js';
+import { buildDifficultyMap } from './rooms/difficultyMaps.js';
 
-const ROOM_BUILDERS = { lobby: buildLobby, corridor: buildCorridor, ward: buildWard, archive: buildArchive, basement: buildBasement, morgue: buildMorgue, finalDoor: buildFinalDoor };
+const MAP_KEYS = ['lost','uneasy','nightmare','abyss','despair','endless'].map(key => 'map_' + key);
+const ROOM_BUILDERS = { lobby: buildLobby, corridor: buildCorridor, ward: buildWard, archive: buildArchive, basement: buildBasement, morgue: buildMorgue, finalDoor: buildFinalDoor, ...Object.fromEntries(MAP_KEYS.map(key => [key, buildDifficultyMap])) };
 
 const container = document.getElementById('game-container');
 const scene = new THREE.Scene();
@@ -73,7 +75,7 @@ const DIFFICULTIES = {
 };
 const difficultySelect = document.getElementById('difficulty-select');
 const difficultyDesc = document.getElementById('difficulty-desc');
-const difficultyDescriptions = { lost:'提示较充足，敌人感知与追逐压力较低，适合初次体验。', uneasy:'标准生存体验，资源、探索与追逐保持平衡。', nightmare:'敌人更敏锐，追逐更紧迫，异常事件压力提升。', abyss:'机会减少，敌人感知范围扩大，提示功能关闭。', despair:'仅有一次初始机会，追逐压力显著提升。', endless:'隐藏挑战：高强度敌人参数与极少容错。' };
+const difficultyDescriptions = { lost:'废弃综合医院：纯环境探索，没有鬼追逐。', uneasy:'封闭疗养院：多岔路与异常广播，没有鬼追逐。', nightmare:'地下研究设施：机关、感应惊吓与巡逻威胁。', abyss:'地下废弃城区：复杂路线、供电机关与追逐压力。', despair:'封锁隔离区：多重门禁、环境压迫与持续威胁。', endless:'非线性异常迷宫：空间错位、路线循环与高强度威胁。' };
 difficultySelect.addEventListener('change', () => { difficultyDesc.textContent = difficultyDescriptions[difficultySelect.value] || ''; });
 let state = {
   difficulty: DIFFICULTIES[difficultySelect.value] ? difficultySelect.value : 'uneasy', room: 'lobby', pos: { x: 0, z: 3.2 }, yaw: 0, elapsed: 0, deaths: 0, lives: (DIFFICULTIES[difficultySelect.value] || DIFFICULTIES.uneasy).lives,
@@ -432,7 +434,8 @@ function startNewGame() {
     flags: { chairMoved: false, corridorUnlocked: false, wardUnlocked: false, basementUnlocked: false, morgueUnlocked: false, powerOn: false }
   };
   flashlight.battery = 100; flashlight.toggle(true, true); inventory.loadItems([]);
-  enterRoom('lobby', state.pos, state.yaw);
+  state.flags.mapCollected = [];
+  enterRoom('map_' + state.difficulty, state.pos, state.yaw);
   startScreen.classList.add('hidden'); pauseScreen.classList.add('hidden'); deathScreen.classList.add('hidden'); endingScreen.classList.add('hidden');
   isPlaying = true; controls.enabled = true; interact.enabled = true;
   requestLandscapeMode();
@@ -456,7 +459,7 @@ function continueGame() {
   // 兼容旧版本或字段不完整的存档，避免读取后因缺少 flags / 坐标而卡死。
   const raw = saved.state;
   if (DIFFICULTIES[raw.difficulty]) difficultySelect.value = raw.difficulty;
-  const validRoom = ROOM_BUILDERS[raw.room] ? raw.room : 'lobby';
+  const validRoom = ROOM_BUILDERS[raw.room] ? raw.room : (DIFFICULTIES[raw.difficulty] ? 'map_' + raw.difficulty : 'lobby');
   const finite = (value, fallback) => Number.isFinite(value) ? value : fallback;
   state = {
     room: validRoom,
@@ -513,7 +516,7 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-enterRoom('lobby', state.pos, state.yaw);
+enterRoom('map_' + state.difficulty, state.pos, state.yaw);
 const clock = new THREE.Clock();
 function animate() {
   requestAnimationFrame(animate);
