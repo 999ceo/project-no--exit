@@ -13,7 +13,8 @@ export class PlayerControls {
     this.joyVector = { x: 0, y: 0 };
     this.joyTouchId = null; this.joyOrigin = { x: 0, y: 0 };
     this.lookTouchId = null; this.lastLookPos = { x: 0, y: 0 };
-    this.isMouseDragging = false; this.lastMousePos = { x: 0, y: 0 };
+    this.menuTouchId = null; this.menuLastTouchPos = { x: 0, y: 0 };
+    this.isMouseDragging = false; this.isMenuMouseDragging = false; this.lastMousePos = { x: 0, y: 0 };
     this.stamina = 100; this.sprintBtnHeld = false; this.isSprinting = false;
     this.bobTimer = 0; this.stepAccum = 0; this.isMoving = false; this.onStep = null;
 
@@ -31,7 +32,7 @@ export class PlayerControls {
 
   resetInput() {
     this.keys = {}; this.joyVector = { x: 0, y: 0 };
-    this.joyTouchId = null; this.lookTouchId = null; this.isMouseDragging = false;
+    this.joyTouchId = null; this.lookTouchId = null; this.menuTouchId = null; this.isMouseDragging = false; this.isMenuMouseDragging = false;
     this.sprintBtnHeld = false;
     if (this.sprintBtn) this.sprintBtn.classList.remove('active');
     this.joyBase.classList.remove('visible');
@@ -51,17 +52,22 @@ export class PlayerControls {
       this.sprintBtn.addEventListener('click', toggleSprint);
     }
 
-    this.domElement.addEventListener('mousedown', (e) => {
-      if (!this.enabled || e.button !== 0) return;
-      this.isMouseDragging = true; this.lastMousePos = { x: e.clientX, y: e.clientY };
+    window.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      const target = e.target;
+      if (target && target.closest && target.closest('button, select, input, a')) return;
+      if (this.enabled) this.isMouseDragging = true;
+      else if (this._isStartMenuVisible()) this.isMenuMouseDragging = true;
+      else return;
+      this.lastMousePos = { x: e.clientX, y: e.clientY };
     });
     window.addEventListener('mousemove', (e) => {
-      if (!this.enabled || !this.isMouseDragging) return;
+      if ((!this.enabled || !this.isMouseDragging) && !(!this.enabled && this.isMenuMouseDragging)) return;
       const dx = e.clientX - this.lastMousePos.x; const dy = e.clientY - this.lastMousePos.y;
       this.lastMousePos = { x: e.clientX, y: e.clientY };
       this._rotateCamera(dx * CONFIG.controls.mouseLookSensitivity, dy * CONFIG.controls.mouseLookSensitivity);
     });
-    window.addEventListener('mouseup', () => { this.isMouseDragging = false; });
+    window.addEventListener('mouseup', () => { this.isMouseDragging = false; this.isMenuMouseDragging = false; });
 
     // Listen at window level so overlays such as the chapter-door interaction prompt
     // cannot steal a right-side look gesture before it reaches the renderer canvas.
@@ -71,9 +77,24 @@ export class PlayerControls {
     window.addEventListener('touchcancel', (e) => this._onTouchEnd(e), { passive: false });
   }
 
+  _isStartMenuVisible() {
+    const menu = document.getElementById('start-screen');
+    return !!menu && !menu.classList.contains('hidden');
+  }
+
   _onTouchStart(e) {
-    if (!this.enabled) return;
     const target = e.target;
+    if (!this.enabled) {
+      // Menu preview uses look-only input. Buttons/selects are never captured,
+      // so taps continue to produce their normal click events.
+      if (!this._isStartMenuVisible() || (target && target.closest && target.closest('button, select, input, a'))) return;
+      const touch = e.changedTouches[0];
+      if (touch && this.menuTouchId === null) {
+        this.menuTouchId = touch.identifier;
+        this.menuLastTouchPos = { x: touch.clientX, y: touch.clientY };
+      }
+      return;
+    }
     // Real buttons must receive normal taps. Empty space in the right-side HUD
     // panel remains available for camera dragging.
     if (target && target.closest && target.closest('button, select, input, a')) return;
@@ -95,7 +116,20 @@ export class PlayerControls {
   }
 
   _onTouchMove(e) {
-    if (!this.enabled) return;
+    if (!this.enabled) {
+      if (!this._isStartMenuVisible() || this.menuTouchId === null) return;
+      for (const touch of e.changedTouches) {
+        if (touch.identifier !== this.menuTouchId) continue;
+        const dx = touch.clientX - this.menuLastTouchPos.x;
+        const dy = touch.clientY - this.menuLastTouchPos.y;
+        this.menuLastTouchPos = { x: touch.clientX, y: touch.clientY };
+        if (Math.abs(dx) + Math.abs(dy) > 0) {
+          e.preventDefault();
+          this._rotateCamera(dx * CONFIG.controls.touchLookSensitivity, dy * CONFIG.controls.touchLookSensitivity);
+        }
+      }
+      return;
+    }
     // Only cancel the browser gesture when this control system owns the touch.
     // Untracked touches (menu buttons, HUD buttons, selectors) must keep their
     // native click/tap behavior, otherwise iOS may swallow the resulting click.
@@ -122,6 +156,7 @@ export class PlayerControls {
 
   _onTouchEnd(e) {
     for (const touch of e.changedTouches) {
+      if (touch.identifier === this.menuTouchId) this.menuTouchId = null;
       if (touch.identifier === this.joyTouchId) {
         this.joyTouchId = null; this.joyVector.x = 0; this.joyVector.y = 0;
         this.joyBase.classList.remove('visible');
