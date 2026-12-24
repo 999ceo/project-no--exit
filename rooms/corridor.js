@@ -100,16 +100,7 @@ export function buildCorridor(ctx) {
     }
   });
 
-  // 章节速通实体门：走廊东墙中段，红色门灯与标识区别于剧情门。
-  const corridorSpeedFrame = new THREE.MeshStandardMaterial({ color: 0x4b3936, metalness: 0.4, roughness: 0.8 });
-  const corridorSpeedDoorMat = new THREE.MeshStandardMaterial({ color: 0x211315, emissive: 0x3b080d, emissiveIntensity: 0.7, roughness: 0.7 });
-  addBox(0.22, 2.55, 1.62, 2.48, 1.28, 8.2, corridorSpeedFrame, false);
-  const corridorSpeedDoor = addBox(0.16, 2.28, 1.34, 2.34, 1.14, 8.2, corridorSpeedDoorMat, false);
-  const corridorSpeedSign = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 0.58), new THREE.MeshBasicMaterial({ map: createSignTexture('CHAPTER 02\\nSPEEDRUN / 速通', '#190d0e', '#ff7777', 42) }));
-  corridorSpeedSign.rotation.y = -Math.PI / 2; corridorSpeedSign.position.set(2.19, 2.55, 8.2); group.add(corridorSpeedSign);
-  const corridorSpeedLamp = new THREE.PointLight(0xb51d28, 1.0, 4, 2);
-  corridorSpeedLamp.position.set(1.95, 2.35, 8.2); group.add(corridorSpeedLamp); lights.push({ light: corridorSpeedLamp, baseIntensity: 1.0 });
-  interactables.push({ mesh: corridorSpeedDoor, label: '进入 第02章速通门', onInteract: () => { ctx.audio.playDoorOpen(); ctx.startChapterSpeedrun(2); } });
+  // 旧版第02章速通门已移除；速通入口统一位于入口大厅的难度专属门。
 
   // 南端：返回大厅
   const backDoor = addBox(1.5, 2.4, 0.25, 0, 1.2, 12.8, doorMat, false);
