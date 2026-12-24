@@ -56,3 +56,6 @@
 
 /* 主菜单难度选择 */
 .difficulty-picker{width:min(300px,82vw);margin:0 auto 18px;text-align:left}.difficulty-picker label{display:block;margin-bottom:7px;color:#d9c39a;font-size:12px;letter-spacing:2px}.difficulty-picker select{width:100%;padding:12px;border:1px solid rgba(226,190,112,.4);border-radius:6px;background:#171519;color:#eee;font-size:13px;outline:none}.difficulty-picker p{min-height:34px;margin-top:7px;color:#888;font-size:11px;line-height:1.55}
+
+/* 前三章速通面板与成绩榜 */
+.speedrun-wrap{width:min(440px,94vw);max-height:90vh;overflow-y:auto}.speedrun-records{width:min(320px,84vw);margin:0 auto 20px;padding:14px;border:1px solid rgba(226,190,112,.28);border-radius:8px;background:rgba(0,0,0,.38);text-align:left}.speedrun-record-title{margin-bottom:10px;color:#d9c39a;font-size:12px;letter-spacing:1px}.speedrun-record-row{display:flex;justify-content:space-between;gap:16px;padding:8px 2px;border-bottom:1px solid rgba(255,255,255,.08);font-size:12px;color:#aaa}.speedrun-record-row:last-child{border-bottom:0}.speedrun-record-row strong{color:#f0d69c;font-family:ui-monospace,monospace;font-size:13px}
