@@ -171,7 +171,34 @@
     </div>
   </div>
 
-  <!-- 通关结局界面 -->
+<!-- 速通结算电影式演出：按用户提供的 Gemini 视频重构 -->
+  <div id="speedrun-cinematic" class="hidden stage-signal" aria-live="polite">
+    <button id="btn-cinematic-skip" type="button">跳过演出 »</button>
+    <div class="cinema-noise"></div>
+    <section class="cinema-stage cinema-signal">
+      <div class="crt-frame"><span>信号恢复中……</span><strong>检测到玩家离开区域</strong></div>
+    </section>
+    <section class="cinema-stage cinema-results">
+      <div class="cinema-kicker">PROJECT: NO EXIT</div>
+      <h2>CHALLENGE COMPLETED</h2>
+      <div class="cinema-stats">
+        <div><label>FINAL TIME</label><strong id="cinematic-time">00:00.000</strong></div>
+        <div><label>DIFFICULTY</label><strong id="cinematic-difficulty">—</strong></div>
+        <div><label>DEATHS</label><strong id="cinematic-deaths">0</strong></div>
+      </div>
+      <div id="cinematic-record">NEW RECORD</div>
+      <p>「记录已保存。」</p>
+    </section>
+    <section class="cinema-stage cinema-hallway">
+      <div class="cinema-corridor">
+        <div class="corridor-light"></div><div class="corridor-ghost"><i></i></div>
+      </div>
+      <p>你真的以为……<br/>自己逃出来了吗？</p>
+    </section>
+    <section class="cinema-stage cinema-logo"><strong>NO EXIT</strong></section>
+  </div>
+
+    <!-- 通关结局界面 -->
   <div id="ending-screen" class="overlay-screen hidden">
     <div class="title-wrap">
       <div class="title-sub ending-sub">ESCAPE SUCCESSFUL</div>
