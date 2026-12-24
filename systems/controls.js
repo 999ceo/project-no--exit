@@ -74,9 +74,9 @@ export class PlayerControls {
   _onTouchStart(e) {
     if (!this.enabled) return;
     const target = e.target;
-    // Keep HUD buttons clickable; the center interaction prompt may also be used
-    // as the starting point of a right-side camera-drag gesture.
-    if (target && target.closest && target.closest('#hud-controls')) return;
+    // Real buttons must receive normal taps. Empty space in the right-side HUD
+    // panel remains available for camera dragging.
+    if (target && target.closest && target.closest('button, select, input, a')) return;
     const startedOnInteract = !!(target && target.closest && target.closest('#interact-btn'));
     if (!startedOnInteract) e.preventDefault();
     const halfWidth = window.innerWidth * 0.5;
