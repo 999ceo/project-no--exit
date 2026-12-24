@@ -99,6 +99,7 @@ export class GhostAI {
     this.searchTimer = 0; this.lostTargetTimer = 0; this.lastSeenPosition = null; this.animTime = 0;
     this.speedPatrol = config.speedPatrol || 1.75;
     this.speedChase = config.speedChase || 2.95;
+    this.detectMultiplier = config.detectMultiplier || 1;
 
     // 区分鬼类型外观：shadow=惨绿无脸暗影，red=红眼女鬼
     if (config.type === 'shadow') {
@@ -120,7 +121,7 @@ export class GhostAI {
     const dx = playerPos.x - this.mesh.position.x;
     const dz = playerPos.z - this.mesh.position.z;
     const dist = Math.hypot(dx, dz);
-    let detectRange = flashlightOn ? 9.5 : 5.4;
+    let detectRange = (flashlightOn ? 9.5 : 5.4) * (this.detectMultiplier || 1);
     if (isSprinting) detectRange += 3.5;
 
     if (!isHiding && dist < detectRange) {
