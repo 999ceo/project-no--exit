@@ -82,6 +82,24 @@ let state = {
   flags: { chairMoved: false, corridorUnlocked: false, wardUnlocked: false, basementUnlocked: false, morgueUnlocked: false, powerOn: false }
 };
 let currentRoom = null;
+
+function disposeRoomGroup(roomGroup) {
+  if (!roomGroup) return;
+  const geometries = new Set(), materials = new Set(), textures = new Set();
+  roomGroup.traverse((object) => {
+    if (object.geometry) geometries.add(object.geometry);
+    if (!object.material) return;
+    const list = Array.isArray(object.material) ? object.material : [object.material];
+    list.forEach((material) => {
+      materials.add(material);
+      Object.values(material).forEach((value) => { if (value && value.isTexture) textures.add(value); });
+    });
+  });
+  textures.forEach((texture) => texture.dispose());
+  materials.forEach((material) => material.dispose());
+  geometries.forEach((geometry) => geometry.dispose());
+}
+
 let lastSpawn = { room: 'lobby', pos: { x: 0, z: 3.2 }, yaw: 0 };
 let isPlaying = false; let isHiding = false; let preHidePos = null;
 
@@ -350,7 +368,7 @@ function saveGame(positionOverride = null) {
 
 function enterRoom(roomKey, spawnPos, spawnYaw = 0) {
   if (isHiding) toggleHide(camera.position, controls.yaw);
-  if (currentRoom) scene.remove(currentRoom.group);
+  if (currentRoom) { scene.remove(currentRoom.group); disposeRoomGroup(currentRoom.group); }
   state.room = roomKey; lastSpawn = { room: roomKey, pos: { ...spawnPos }, yaw: spawnYaw };
   if (!campaignMemory.currentRunRooms.includes(roomKey)) {
     campaignMemory.currentRunRooms.push(roomKey);
