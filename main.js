@@ -475,8 +475,8 @@ function finishSpeedrun() {
   renderChapterRecords();
   const chapterLabel = '第 ' + String(speedrunChapter).padStart(2,'0') + ' 章 · ' + chapterNames[speedrunChapter];
   document.getElementById('ending-sub').textContent = 'CHAPTER ' + String(speedrunChapter).padStart(2,'0') + ' · ESCAPE SUCCESSFUL';
-  document.getElementById('ending-text').textContent = chapterLabel + ' 速通完成。系统已确认逃离成功。' + (isBest ? '\\n\\n新纪录已保存。' : '\\n\\n本次未打破个人最佳。');
-  document.getElementById('ending-stats').textContent = '章节：' + chapterNames[speedrunChapter] + ' · 难度：' + (DIFFICULTIES[key] || DIFFICULTIES.uneasy).label + ' · 用时：' + formatRunTime(state.elapsed) + ' · 被抓次数：0 · 本章最佳：' + formatRunTime(records[chapterKey][key]);
+  document.getElementById('ending-text').textContent = chapterLabel + ' 速通完成。系统已确认逃离成功。' + (isBest ? '\\n\\n首次完成记录已保存。' : '\\n\\n本难度累计完成 ' + clearCount + ' 次。');
+  document.getElementById('ending-stats').textContent = '章节：' + chapterNames[speedrunChapter] + ' · 难度：' + (DIFFICULTIES[key] || DIFFICULTIES.uneasy).label + ' · 本难度完成次数：' + clearCount + ' 次 · 被抓次数：0';
   document.getElementById('cinematic-time').textContent = 'ESCAPE SUCCESS';
   document.getElementById('cinematic-difficulty').textContent = (DIFFICULTIES[key] || DIFFICULTIES.uneasy).label;
   document.getElementById('cinematic-deaths').textContent = '0';
