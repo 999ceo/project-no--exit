@@ -342,6 +342,8 @@ function saveGame(positionOverride = null) {
 }
 
 function enterRoom(roomKey, spawnPos, spawnYaw = 0) {
+  // 切换房间时清除旧房间的交互目标，防止手机合成 click 再次触发旧速通门。
+  interact._clear();
   if (isHiding) toggleHide(camera.position, controls.yaw);
   if (currentRoom) scene.remove(currentRoom.group);
   state.room = roomKey; lastSpawn = { room: roomKey, pos: { ...spawnPos }, yaw: spawnYaw };
@@ -454,7 +456,8 @@ function startAutoEscape() {
   document.getElementById('ending-screen').classList.add('hidden');
   document.getElementById('speedrun-cinematic').classList.add('hidden');
 
-  enterRoom('finalDoor', { x: 0, z: 4.0 }, 0);
+  // 出生在最终门前的交互距离内，进入后可立即看到并操作密码锁。
+  enterRoom('finalDoor', { x: 0, z: -1.5 }, 0);
   isPlaying = true;
   controls.enabled = true;
   interact.enabled = true;
