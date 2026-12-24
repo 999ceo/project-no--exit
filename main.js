@@ -195,6 +195,7 @@ function renderHintStatus() {
   document.getElementById('btn-use-hint').disabled = hintData.available < 1;
 }
 function openHintPanel() {
+  if (!(DIFFICULTIES[state.difficulty] || DIFFICULTIES.uneasy).hint) { toast('当前难度不提供提示。'); return; }
   hintPanelOpens += 1;
   renderHintStatus();
   document.getElementById('hint-panel').classList.remove('hidden');
