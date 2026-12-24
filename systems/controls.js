@@ -74,6 +74,21 @@ export class PlayerControls {
   _onTouchStart(e) {
     if (!this.enabled) return;
     const target = e.target;
+    const menu = document.getElementById('start-screen');
+    const titleMenuVisible = menu && !menu.classList.contains('hidden');
+    // On the title menu, allow camera preview dragging on empty background only.
+    // Buttons, the difficulty selector and other controls retain normal taps.
+    if (titleMenuVisible) {
+      if (target && target.closest && target.closest('button,select,input,a,[role="button"]')) return;
+      e.preventDefault();
+      for (const touch of e.changedTouches) {
+        if (this.lookTouchId === null) {
+          this.lookTouchId = touch.identifier;
+          this.lastLookPos = { x: touch.clientX, y: touch.clientY };
+        }
+      }
+      return;
+    }
     // Keep HUD buttons clickable; the center interaction prompt may also be used
     // as the starting point of a right-side camera-drag gesture.
     if (target && target.closest && target.closest('#hud-controls')) return;
