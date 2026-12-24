@@ -75,7 +75,7 @@ const DIFFICULTIES = {
 };
 const difficultySelect = document.getElementById('difficulty-select');
 const difficultyDesc = document.getElementById('difficulty-desc');
-const difficultyDescriptions = { lost:'废弃综合医院：纯环境探索，没有鬼追逐。', uneasy:'封闭疗养院：多岔路与异常广播，没有鬼追逐。', nightmare:'地下研究设施：机关、感应惊吓与巡逻威胁。', abyss:'地下废弃城区：复杂路线、供电机关与追逐压力。', despair:'封锁隔离区：多重门禁、环境压迫与持续威胁。', endless:'非线性异常迷宫：空间错位、路线循环与高强度威胁。' };
+const difficultyDescriptions = { lost:'废弃综合医院：纯环境探索，没有鬼追逐。', uneasy:'封闭疗养院：多岔路与异常广播，没有鬼追逐。', nightmare:'废弃城区：积水街道、破损建筑、供电机关与追逐压力。', abyss:'地下研究设施：管线、实验设备、终端机关与持续威胁。', despair:'封锁隔离区：多重门禁、环境压迫与持续威胁。', endless:'非线性异常迷宫：空间错位、路线循环与高强度威胁。' };
 difficultySelect.addEventListener('change', () => { difficultyDesc.textContent = difficultyDescriptions[difficultySelect.value] || ''; });
 let state = {
   difficulty: DIFFICULTIES[difficultySelect.value] ? difficultySelect.value : 'uneasy', room: 'lobby', pos: { x: 0, z: 3.2 }, yaw: 0, elapsed: 0, deaths: 0, lives: (DIFFICULTIES[difficultySelect.value] || DIFFICULTIES.uneasy).lives,
