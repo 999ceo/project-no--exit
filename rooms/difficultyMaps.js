@@ -30,7 +30,7 @@ const MAPS = {
   endless: {
     name:'Ⅵ · 无尽 / 非线性异常迷宫', objective:'目标：寻找三个不稳定锚点。不要相信刚刚走过的路。',
     wall:'#62666a', tileA:'#9a9b98', tileB:'#666a6c', accent:'#777d8b', light:0xd2d9df, fog:0x171a20,
-    rooms:[[0,0],[0,-15],[14,-15],[14,0],[28,0],[28,15],[14,15],[0,15]], links:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7]], prop:'liminal', ghost:true
+    rooms:[[0,0],[0,-15],[14,-15],[14,0],[28,0],[28,15],[14,15],[0,15]], links:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,0]], prop:'liminal', ghost:true
   }
 };
 
@@ -158,7 +158,7 @@ function buildMap(ctx) {
     interactables.push({mesh,label:collected.includes(index)?'已检查':'调查 '+itemNames[index],onInteract:()=>{
       const next=ctx.state.flags.mapCollected||[]; if(!next.includes(index)) next.push(index); ctx.state.flags.mapCollected=next;
       mesh.visible=false; ctx.audio.playPickup(); ctx.toast('已记录：'+itemNames[index]+'（'+next.length+'/3）');
-      if(index===1 && spec.ghost) { ctx.horror.triggerGlitch(.42); ctx.audio.playJumpscare(); }
+      if(index===1 && spec.ghost) { ctx.horror.triggerFace(.52); }
       ctx.saveGame();
     }});
   });
@@ -172,7 +172,7 @@ function buildMap(ctx) {
     ctx.audio.playDoorOpen();ctx.triggerEnding();
   }});
   // 仅第3至第6张地图启用巡逻追逐；前两张完全没有追逐AI。
-  const ghost=spec.ghost?{enabled:true,type:'shadow',speedPatrol:1.25,speedChase:2.15,waypoints:spec.rooms.filter((_,i)=>i%2===0).map(([x,z])=>({x,z}))}:{enabled:false};
+  const ghost=spec.ghost?{enabled:true,type:'shadow',speedPatrol:1.25,speedChase:2.15,waypoints:spec.rooms.filter((_,i)=>i%2===1).map(([x,z])=>({x,z}))}:{enabled:false};
   return {name:spec.name,objective:spec.objective,group,colliders,interactables,lights,ghost};
 }
 export function buildDifficultyMap(ctx){return buildMap(ctx);}
