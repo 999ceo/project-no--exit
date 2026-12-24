@@ -76,7 +76,7 @@ const difficultyDesc = document.getElementById('difficulty-desc');
 const difficultyDescriptions = { lost:'提示较充足，敌人感知与追逐压力较低，适合初次体验。', uneasy:'标准生存体验，资源、探索与追逐保持平衡。', nightmare:'敌人更敏锐，追逐更紧迫，异常事件压力提升。', abyss:'机会减少，敌人感知范围扩大，提示功能关闭。', despair:'仅有一次初始机会，追逐压力显著提升。', endless:'隐藏挑战：高强度敌人参数与极少容错。' };
 difficultySelect.addEventListener('change', () => { difficultyDesc.textContent = difficultyDescriptions[difficultySelect.value] || ''; });
 let state = {
-  difficulty: 'uneasy', difficulty: DIFFICULTIES[difficultySelect.value] ? difficultySelect.value : 'uneasy', room: 'lobby', pos: { x: 0, z: 3.2 }, yaw: 0, elapsed: 0, deaths: 0, lives: (DIFFICULTIES[difficultySelect.value] || DIFFICULTIES.uneasy).lives,
+  difficulty: DIFFICULTIES[difficultySelect.value] ? difficultySelect.value : 'uneasy', room: 'lobby', pos: { x: 0, z: 3.2 }, yaw: 0, elapsed: 0, deaths: 0, lives: (DIFFICULTIES[difficultySelect.value] || DIFFICULTIES.uneasy).lives,
   flags: { chairMoved: false, corridorUnlocked: false, wardUnlocked: false, basementUnlocked: false, morgueUnlocked: false, powerOn: false }
 };
 let currentRoom = null;
@@ -425,7 +425,8 @@ function startNewGame() {
   campaignMemory.playthroughs += 1;
   saveCampaignMemory();
   state = {
-    room: 'lobby', pos: { x: 0, z: 3.2 }, yaw: 0, elapsed: 0, deaths: 0, lives: 3,
+    difficulty: DIFFICULTIES[difficultySelect.value] ? difficultySelect.value : 'uneasy',
+    room: 'lobby', pos: { x: 0, z: 3.2 }, yaw: 0, elapsed: 0, deaths: 0, lives: (DIFFICULTIES[difficultySelect.value] || DIFFICULTIES.uneasy).lives,
     flags: { chairMoved: false, corridorUnlocked: false, wardUnlocked: false, basementUnlocked: false, morgueUnlocked: false, powerOn: false }
   };
   flashlight.battery = 100; flashlight.toggle(true, true); inventory.loadItems([]);
