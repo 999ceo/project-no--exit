@@ -64,32 +64,6 @@ export function buildLobby(ctx) {
     }
   });
 
-  // 速通入口只在前三档难度的入口大厅出现；每档难度进入后显示对应标识。
-  const speedrunDifficultyLabels = { lost: 'Ⅰ · 迷失难度', uneasy: 'Ⅱ · 不安难度', nightmare: 'Ⅲ · 梦魇难度' };
-  const speedrunDifficultyLabel = speedrunDifficultyLabels[ctx.state.difficulty];
-  if (speedrunDifficultyLabel) {
-    const speedDoorMat = new THREE.MeshStandardMaterial({ color: 0x241719, roughness: 0.72, metalness: 0.25, emissive: 0x310609, emissiveIntensity: 0.55 });
-    addBox(0.22, 2.55, 1.62, -4.76, 1.28, 0, new THREE.MeshStandardMaterial({ color: 0x51433b, metalness: 0.45 }), false);
-    const lobbySpeedDoor = addBox(0.16, 2.28, 1.34, -4.62, 1.14, 0, speedDoorMat, false);
-    const lobbySpeedSign = new THREE.Mesh(new THREE.PlaneGeometry(1.55, 0.62), new THREE.MeshBasicMaterial({ map: createSignTexture(speedrunDifficultyLabel + '\\n自动速通入口', '#190d0e', '#ff7777', 38) }));
-    lobbySpeedSign.rotation.y = Math.PI / 2;
-    lobbySpeedSign.position.set(-4.48, 2.55, 0);
-    group.add(lobbySpeedSign);
-    // 三档自动速通的最终出口密码，写在入口旁墙面，供玩家进入前查看。
-    const speedrunCodeSign = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.12), new THREE.MeshBasicMaterial({ map: createSignTexture('终点门密码\\nⅠ 迷失：1215\\nⅡ 不安：0317\\nⅢ 梦魇：6669', '#171514', '#e8d6a2', 32) }));
-    speedrunCodeSign.rotation.y = Math.PI / 2;
-    speedrunCodeSign.position.set(-5.78, 1.72, 1.78);
-    group.add(speedrunCodeSign);
-    const lobbySpeedLamp = new THREE.PointLight(0xb51d28, 0.9, 4, 2);
-    lobbySpeedLamp.position.set(-4.25, 2.35, 0);
-    group.add(lobbySpeedLamp);
-    lights.push({ light: lobbySpeedLamp, baseIntensity: 0.9 });
-    interactables.push({
-      mesh: lobbySpeedDoor,
-      label: '进入 ' + speedrunDifficultyLabel + ' 自动速通门',
-      onInteract: () => { ctx.audio.playDoorOpen(); ctx.startAutoEscape(); }
-    });
-  }
 
   const finalEntry = addBox(0.25, 2.6, 1.6, 4.82, 1.3, 0, new THREE.MeshStandardMaterial({ color: 0x2f3538, metalness: 0.5 }), false);
   const fSign = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.48), new THREE.MeshBasicMaterial({ map: createSignTexture('EXIT / 出口', '#2a1212', '#ff9999', 46) }));
