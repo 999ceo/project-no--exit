@@ -1,0 +1,43 @@
+name: Validate PROJECT NO EXIT JavaScript
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  syntax-and-imports:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r -d '' file; do
+            echo "Checking $file"
+            node --input-type=module --check < "$file"
+          done < <(find . -type f -name '*.js' -not -path './node_modules/*' -print0)
+      - name: Check relative imports
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          errors = []
+          for source in Path('.').rglob('*.js'):
+              text = source.read_text(encoding='utf-8')
+              for target in re.findall(r"""(?:from\s*|import\s*)['"]((?:\./|\.\./)[^'"]+)['"]""", text):
+                  resolved = (source.parent / target).resolve()
+                  if not resolved.exists():
+                      errors.append(f"{source}: missing {target}")
+          if errors:
+              print("\n".join(errors))
+              raise SystemExit(1)
+          print("All relative JavaScript imports resolve.")
+          PY
