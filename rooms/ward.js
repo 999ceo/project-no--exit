@@ -61,16 +61,7 @@ export function buildWard(ctx) {
     onInteract: () => ctx.showNote('患者记录 · 03号', '姓名：林某\n入院原因：反复声称走廊尽头有人呼唤自己的名字。\n\n夜间观察：患者坚称，病房里的脚步声并不是从门外传来的。\n\n值班备注：请勿回应空床传出的敲击声。')
   });
 
-  // 章节速通实体门：病房西墙靠近入口侧，避免遮挡正常走廊出口。
-  const wardSpeedFrame = new THREE.MeshStandardMaterial({ color: 0x4b3936, metalness: 0.4, roughness: 0.8 });
-  const wardSpeedDoorMat = new THREE.MeshStandardMaterial({ color: 0x211315, emissive: 0x3b080d, emissiveIntensity: 0.7, roughness: 0.7 });
-  addBox(0.22, 2.55, 1.62, -5.78, 1.28, 0, wardSpeedFrame, false);
-  const wardSpeedDoor = addBox(0.16, 2.28, 1.34, -5.64, 1.14, 0, wardSpeedDoorMat, false);
-  const wardSpeedSign = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 0.58), new THREE.MeshBasicMaterial({ map: createSignTexture('CHAPTER 03\\nSPEEDRUN / 速通', '#190d0e', '#ff7777', 42) }));
-  wardSpeedSign.rotation.y = Math.PI / 2; wardSpeedSign.position.set(-5.49, 2.55, 0); group.add(wardSpeedSign);
-  const wardSpeedLamp = new THREE.PointLight(0xb51d28, 1.0, 4, 2);
-  wardSpeedLamp.position.set(-5.25, 2.35, 0); group.add(wardSpeedLamp); lights.push({ light: wardSpeedLamp, baseIntensity: 1.0 });
-  interactables.push({ mesh: wardSpeedDoor, label: '进入 第03章速通门', onInteract: () => { ctx.audio.playDoorOpen(); ctx.startChapterSpeedrun(3); } });
+  // 旧版第三章实体速通门已移除；自动速通入口统一放在入口大厅。
 
   const exitDoor = addBox(0.25, 2.4, 1.5, 5.82, 1.2, 0, new THREE.MeshStandardMaterial({ color: 0x2d3336 }), false);
   interactables.push({
