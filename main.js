@@ -362,7 +362,7 @@ function enterRoom(roomKey, spawnPos, spawnYaw = 0) {
     setTimeout(() => { if (isPlaying && state.room === roomKey) toast('档案备注：该区域访问次数与玩家记忆不一致。'); }, 900);
   }
   const builder = ROOM_BUILDERS[roomKey] || buildLobby;
-  currentRoom = builder({ state, inventory, audio, horror, flashlight, toast, showNote, openKeypad, saveGame, enterRoom, toggleHide, triggerEnding, startChapterSpeedrun });
+  currentRoom = builder({ state, inventory, audio, horror, flashlight, toast, showNote, openKeypad, saveGame, enterRoom, toggleHide, triggerEnding, startAutoEscape });
   scene.add(currentRoom.group);
   areaLabel.textContent = currentRoom.name; objectiveLabel.textContent = currentRoom.objective || '';
   camera.position.set(spawnPos.x, CONFIG.player.eyeHeight, spawnPos.z); controls.setLook(spawnYaw, 0);
@@ -407,35 +407,61 @@ function formatRunTime(seconds) {
   const n = Math.max(0, Number(seconds) || 0); const m = Math.floor(n / 60); const s = Math.floor(n % 60); const ms = Math.floor((n % 1) * 1000);
   return String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0') + '.' + String(ms).padStart(3,'0');
 }
-function renderChapterRecords() {
-  const records = readSpeedrunRecords();
+function startAutoEscape() {
   const difficulty = DIFFICULTIES[difficultySelect.value] ? difficultySelect.value : 'uneasy';
-  [1,2,3].forEach((chapter) => {
-    const count = Number(records[String(chapter)] && records[String(chapter)][difficulty]) || 0;
-    const node = document.getElementById('chapter-record-' + chapter);
-    if (node) node.textContent = '本难度完成：' + count + ' 次';
-  });
-}
-function startChapterSpeedrun(chapter) {
-  const selectedChapter = Math.max(1, Math.min(3, Number(chapter) || 1));
+  if (!['lost', 'uneasy', 'nightmare'].includes(difficulty)) {
+    toast('自动速通入口仅在前三档难度开放。');
+    return;
+  }
   audio.init();
-  speedrunActive = true; speedrunFinished = false; speedrunChapter = selectedChapter;
+  speedrunActive = true;
+  speedrunFinished = false;
+  speedrunChapter = 1;
   stopGameOrientationGuide();
-  isPlaying = false; controls.enabled = false; interact.enabled = false; controls.resetInput();
+  isPlaying = false;
+  controls.enabled = false;
+  interact.enabled = false;
+  controls.resetInput();
+
+  // 自动完成全流程任务，但保留最后一步：由玩家亲自打开最终出口。
   state = {
-    mode: 'chapter-speedrun', difficulty: DIFFICULTIES[difficultySelect.value] ? difficultySelect.value : 'uneasy',
-    chapter: selectedChapter, room: ['lobby','corridor','ward'][selectedChapter - 1],
-    pos: { x: 0, z: 3.2 }, yaw: 0, elapsed: 0, deaths: 0,
-    lives: (DIFFICULTIES[difficultySelect.value] || DIFFICULTIES.uneasy).lives,
-    flags: { chairMoved: false, corridorUnlocked: false, wardUnlocked: false, basementUnlocked: false, morgueUnlocked: false, powerOn: false }
+    mode: 'auto-escape',
+    difficulty,
+    room: 'lobby',
+    pos: { x: 0, z: 3.2 },
+    yaw: 0,
+    elapsed: 0,
+    deaths: 0,
+    lives: (DIFFICULTIES[difficulty] || DIFFICULTIES.uneasy).lives,
+    flags: {
+      chairMoved: true,
+      corridorUnlocked: true,
+      wardUnlocked: true,
+      basementUnlocked: true,
+      morgueUnlocked: true,
+      powerOn: true
+    }
   };
-  // 章节速通不触碰剧情存档；原有普通进度必须保留。
+  inventory.loadItems([{
+    id: 'exit_key',
+    name: '出口密钥',
+    desc: '速通系统已自动完成前置任务并取得出口密钥。'
+  }]);
+  flashlight.battery = 100;
+  flashlight.toggle(true, true);
+
   document.getElementById('start-screen').classList.add('hidden');
   document.getElementById('pause-screen').classList.add('hidden');
   document.getElementById('death-screen').classList.add('hidden');
   document.getElementById('ending-screen').classList.add('hidden');
-  // 章节速通入口代表该章已成功逃离：不加载关卡、不进入正常流程，直接结算。
-  finishSpeedrun();
+  document.getElementById('speedrun-cinematic').classList.add('hidden');
+
+  enterRoom('finalDoor', { x: 0, z: 4.0 }, 0);
+  isPlaying = true;
+  controls.enabled = true;
+  interact.enabled = true;
+  requestLandscapeMode();
+  toast('前置任务已全部完成。现在，请亲自打开最后一扇门。');
 }
 let speedrunCinematicTimers = [];
 function closeSpeedrunCinematic() {
@@ -461,31 +487,37 @@ document.getElementById('btn-cinematic-skip').addEventListener('click', closeSpe
 
 function finishSpeedrun() {
   if (!speedrunActive || speedrunFinished) return;
-  speedrunFinished = true; speedrunActive = false; isPlaying = false; controls.enabled = false; interact.enabled = false; controls.resetInput();
+  speedrunFinished = true;
+  speedrunActive = false;
+  isPlaying = false;
+  controls.enabled = false;
+  interact.enabled = false;
+  controls.resetInput();
   ghost.configure({ enabled: false });
+
   const records = readSpeedrunRecords();
-  const chapterKey = String(speedrunChapter);
-  if (!records[chapterKey] || typeof records[chapterKey] !== 'object') records[chapterKey] = {};
+  if (!records.autoEscape || typeof records.autoEscape !== 'object') records.autoEscape = {};
   const key = state.difficulty;
-  const previous = Number(records[chapterKey][key]) || 0;
+  const previous = Number(records.autoEscape[key]) || 0;
   const clearCount = previous + 1;
   const isBest = previous === 0;
-  records[chapterKey][key] = clearCount;
+  records.autoEscape[key] = clearCount;
   try { localStorage.setItem(SPEEDRUN_KEY, JSON.stringify(records)); } catch (e) {}
-  renderChapterRecords();
-  const chapterLabel = '第 ' + String(speedrunChapter).padStart(2,'0') + ' 章 · ' + chapterNames[speedrunChapter];
-  document.getElementById('ending-sub').textContent = 'CHAPTER ' + String(speedrunChapter).padStart(2,'0') + ' · ESCAPE SUCCESSFUL';
-  document.getElementById('ending-text').textContent = chapterLabel + ' 速通完成。系统已确认逃离成功。' + (isBest ? '\\n\\n首次完成记录已保存。' : '\\n\\n本难度累计完成 ' + clearCount + ' 次。');
-  document.getElementById('ending-stats').textContent = '章节：' + chapterNames[speedrunChapter] + ' · 难度：' + (DIFFICULTIES[key] || DIFFICULTIES.uneasy).label + ' · 本难度完成次数：' + clearCount + ' 次 · 被抓次数：0';
-  document.getElementById('cinematic-time').textContent = 'ESCAPE SUCCESS';
-  document.getElementById('cinematic-difficulty').textContent = (DIFFICULTIES[key] || DIFFICULTIES.uneasy).label;
-  document.getElementById('cinematic-deaths').textContent = '0';
+
+  const difficultyLabel = (DIFFICULTIES[key] || DIFFICULTIES.uneasy).label;
+  document.getElementById('ending-sub').textContent = 'FULL ROUTE · AUTO ESCAPE SUCCESSFUL';
+  document.getElementById('ending-text').textContent = '全流程自动速通完成。前置任务已由系统处理，最后一扇门由你亲自开启。' + (isBest ? '\\n\\n首次完成记录已保存。' : '\\n\\n本难度累计完成 ' + clearCount + ' 次。');
+  document.getElementById('ending-stats').textContent = '模式：全流程自动速通 · 难度：' + difficultyLabel + ' · 本难度完成次数：' + clearCount + ' 次 · 被抓次数：' + state.deaths;
+  document.getElementById('cinematic-time').textContent = 'AUTO ESCAPE';
+  document.getElementById('cinematic-difficulty').textContent = difficultyLabel;
+  document.getElementById('cinematic-deaths').textContent = String(state.deaths);
   document.getElementById('cinematic-record').textContent = isBest ? 'FIRST CLEAR' : 'CLEAR #' + clearCount;
-  document.querySelector('.cinema-results h2').textContent = chapterLabel.toUpperCase() + ' · COMPLETED';
+  document.querySelector('.cinema-results h2').textContent = 'FULL ROUTE · COMPLETED';
   playSpeedrunCinematic();
 }
 
 function triggerEnding() {
+  if (speedrunActive) { finishSpeedrun(); return; }
   stopGameOrientationGuide();
   isPlaying = false; controls.enabled = false; interact.enabled = false; controls.resetInput();
   ghost.configure({ enabled: false }); saveSys.clear();
@@ -580,9 +612,7 @@ function continueGame() {
 }
 
 document.getElementById('btn-new-game').addEventListener('click', startNewGame);
-renderChapterRecords();
-difficultySelect.addEventListener('change', renderChapterRecords);
-document.querySelectorAll('.chapter-speedrun-btn').forEach((button) => { button.addEventListener('click', () => startChapterSpeedrun(button.dataset.chapter)); });
+
 document.getElementById('btn-continue').addEventListener('click', continueGame);
 document.getElementById('btn-play-again').addEventListener('click', () => { speedrunFinished = false; startScreen.classList.remove('hidden'); endingScreen.classList.add('hidden'); document.getElementById('speedrun-cinematic').classList.add('hidden'); });
 document.getElementById('btn-restart').addEventListener('click', startNewGame);
