@@ -75,6 +75,11 @@ export function buildLobby(ctx) {
     lobbySpeedSign.rotation.y = Math.PI / 2;
     lobbySpeedSign.position.set(-4.48, 2.55, 0);
     group.add(lobbySpeedSign);
+    // 三档自动速通的最终出口密码，写在入口旁墙面，供玩家进入前查看。
+    const speedrunCodeSign = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.12), new THREE.MeshBasicMaterial({ map: createSignTexture('终点门密码\\nⅠ 迷失：1215\\nⅡ 不安：0317\\nⅢ 梦魇：6669', '#171514', '#e8d6a2', 32) }));
+    speedrunCodeSign.rotation.y = Math.PI / 2;
+    speedrunCodeSign.position.set(-5.78, 1.72, 1.78);
+    group.add(speedrunCodeSign);
     const lobbySpeedLamp = new THREE.PointLight(0xb51d28, 0.9, 4, 2);
     lobbySpeedLamp.position.set(-4.25, 2.35, 0);
     group.add(lobbySpeedLamp);
