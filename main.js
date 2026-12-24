@@ -398,7 +398,7 @@ let speedrunActive = false;
 let speedrunFinished = false;
 let speedrunChapter = 1;
 const speedrunNames = { lost:'迷失', uneasy:'不安', nightmare:'梦魇', abyss:'深渊', despair:'绝望', endless:'无尽' };
-const chapterNames = { 1:'入口大厅', 2:'无尽走廊', 3:'病房区域' };
+const chapterNames = { 1:'入口大厅', 2:'无尽走廊', 3:'废弃病房' };
 function readSpeedrunRecords() {
   try { const value = JSON.parse(localStorage.getItem(SPEEDRUN_KEY) || '{}'); return value && typeof value === 'object' ? value : {}; }
   catch (e) { return {}; }
@@ -406,6 +406,15 @@ function readSpeedrunRecords() {
 function formatRunTime(seconds) {
   const n = Math.max(0, Number(seconds) || 0); const m = Math.floor(n / 60); const s = Math.floor(n % 60); const ms = Math.floor((n % 1) * 1000);
   return String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0') + '.' + String(ms).padStart(3,'0');
+}
+function renderChapterRecords() {
+  const records = readSpeedrunRecords();
+  const difficulty = DIFFICULTIES[difficultySelect.value] ? difficultySelect.value : 'uneasy';
+  [1,2,3].forEach((chapter) => {
+    const count = Number(records[String(chapter)] && records[String(chapter)][difficulty]) || 0;
+    const node = document.getElementById('chapter-record-' + chapter);
+    if (node) node.textContent = '本难度完成：' + count + ' 次';
+  });
 }
 function startChapterSpeedrun(chapter) {
   const selectedChapter = Math.max(1, Math.min(3, Number(chapter) || 1));
@@ -458,17 +467,20 @@ function finishSpeedrun() {
   const chapterKey = String(speedrunChapter);
   if (!records[chapterKey] || typeof records[chapterKey] !== 'object') records[chapterKey] = {};
   const key = state.difficulty;
-  const previous = records[chapterKey][key];
-  const isBest = !Number.isFinite(previous) || state.elapsed < previous;
-  if (isBest) { records[chapterKey][key] = state.elapsed; try { localStorage.setItem(SPEEDRUN_KEY, JSON.stringify(records)); } catch (e) {} }
+  const previous = Number(records[chapterKey][key]) || 0;
+  const clearCount = previous + 1;
+  const isBest = previous === 0;
+  records[chapterKey][key] = clearCount;
+  try { localStorage.setItem(SPEEDRUN_KEY, JSON.stringify(records)); } catch (e) {}
+  renderChapterRecords();
   const chapterLabel = '第 ' + String(speedrunChapter).padStart(2,'0') + ' 章 · ' + chapterNames[speedrunChapter];
   document.getElementById('ending-sub').textContent = 'CHAPTER ' + String(speedrunChapter).padStart(2,'0') + ' · ESCAPE SUCCESSFUL';
   document.getElementById('ending-text').textContent = chapterLabel + ' 速通完成。系统已确认逃离成功。' + (isBest ? '\\n\\n新纪录已保存。' : '\\n\\n本次未打破个人最佳。');
   document.getElementById('ending-stats').textContent = '章节：' + chapterNames[speedrunChapter] + ' · 难度：' + (DIFFICULTIES[key] || DIFFICULTIES.uneasy).label + ' · 用时：' + formatRunTime(state.elapsed) + ' · 被抓次数：0 · 本章最佳：' + formatRunTime(records[chapterKey][key]);
-  document.getElementById('cinematic-time').textContent = formatRunTime(state.elapsed);
+  document.getElementById('cinematic-time').textContent = 'ESCAPE SUCCESS';
   document.getElementById('cinematic-difficulty').textContent = (DIFFICULTIES[key] || DIFFICULTIES.uneasy).label;
   document.getElementById('cinematic-deaths').textContent = '0';
-  document.getElementById('cinematic-record').textContent = isBest ? 'NEW CHAPTER RECORD' : '记录已保存';
+  document.getElementById('cinematic-record').textContent = isBest ? 'FIRST CLEAR' : 'CLEAR #' + clearCount;
   document.querySelector('.cinema-results h2').textContent = chapterLabel.toUpperCase() + ' · COMPLETED';
   playSpeedrunCinematic();
 }
@@ -568,6 +580,8 @@ function continueGame() {
 }
 
 document.getElementById('btn-new-game').addEventListener('click', startNewGame);
+renderChapterRecords();
+difficultySelect.addEventListener('change', renderChapterRecords);
 document.querySelectorAll('.chapter-speedrun-btn').forEach((button) => { button.addEventListener('click', () => startChapterSpeedrun(button.dataset.chapter)); });
 document.getElementById('btn-continue').addEventListener('click', continueGame);
 document.getElementById('btn-play-again').addEventListener('click', () => { speedrunFinished = false; startScreen.classList.remove('hidden'); endingScreen.classList.add('hidden'); document.getElementById('speedrun-cinematic').classList.add('hidden'); });
