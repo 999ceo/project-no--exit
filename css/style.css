@@ -58,3 +58,11 @@
 /* 主菜单难度选择 */
 .difficulty-picker{width:min(300px,82vw);margin:0 auto 18px;text-align:left}.difficulty-picker label{display:block;margin-bottom:7px;color:#d9c39a;font-size:12px;letter-spacing:2px}.difficulty-picker select{width:100%;padding:12px;border:1px solid rgba(226,190,112,.4);border-radius:6px;background:#171519;color:#eee;font-size:13px;outline:none}.difficulty-picker p{min-height:34px;margin-top:7px;color:#888;font-size:11px;line-height:1.55}
 
+
+/* 短促的异常人脸闪现：独立于死亡界面，避免遮挡持续操作 */
+#jumpscare-overlay{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;pointer-events:none;background:rgba(0,0,0,.88)}
+#jumpscare-overlay.event-face{animation:face-flash .52s steps(2,end) both}
+#jumpscare-face{position:relative;width:min(46vw,340px);height:min(62vh,430px);border-radius:48% 48% 42% 42%;background:radial-gradient(ellipse at 50% 34%,#b9b7ad 0%,#77766f 24%,#292a2b 57%,#050607 78%);box-shadow:0 0 55px 24px rgba(190,205,194,.18),inset 0 -34px 45px rgba(0,0,0,.95);transform:scale(1.12);filter:contrast(1.35)}
+#jumpscare-face:before{content:"";position:absolute;left:17%;right:17%;top:34%;height:14%;background:radial-gradient(ellipse at 28% 50%,#020303 0 28%,transparent 31%),radial-gradient(ellipse at 72% 50%,#020303 0 28%,transparent 31%)}
+#jumpscare-face:after{content:"";position:absolute;left:39%;top:61%;width:22%;height:18%;border-radius:50%;background:#050505;box-shadow:0 0 14px 5px rgba(0,0,0,.8)}
+@keyframes face-flash{0%{opacity:0;transform:scale(1.35)}12%{opacity:1;transform:scale(1)}76%{opacity:1}100%{opacity:0}}
