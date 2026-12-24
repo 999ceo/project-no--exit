@@ -125,7 +125,7 @@ export class PlayerControls {
         this.menuLastTouchPos = { x: touch.clientX, y: touch.clientY };
         if (Math.abs(dx) + Math.abs(dy) > 0) {
           e.preventDefault();
-          this._rotateCamera(dx * CONFIG.controls.touchLookSensitivity, dy * CONFIG.controls.touchLookSensitivity);
+          this._rotateCamera(dx * CONFIG.controls.touchLookSensitivity * 2.2, dy * CONFIG.controls.touchLookSensitivity * 2.2);
         }
       }
       return;
