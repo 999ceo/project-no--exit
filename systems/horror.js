@@ -4,6 +4,15 @@ export class HorrorSystem {
     this.flickerTimer = 0; this.eventCooldown = 8;
     this.glitchEl = document.getElementById('glitch-overlay'); this.glitchTimer = 0;
   }
+  triggerFace(duration = 0.52) {
+    const face = document.getElementById('jumpscare-overlay');
+    if (face) {
+      face.classList.remove('hidden'); face.classList.add('event-face');
+      clearTimeout(this.faceTimer);
+      this.faceTimer = setTimeout(() => { face.classList.remove('event-face'); face.classList.add('hidden'); }, duration * 1000);
+    }
+    this.audio.playJumpscare();
+  }
   triggerGlitch(duration = 0.24) {
     this.glitchTimer = duration; this.glitchEl.classList.add('active'); this.audio.playHorrorSting();
   }
