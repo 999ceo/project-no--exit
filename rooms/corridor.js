@@ -100,8 +100,6 @@ export function buildCorridor(ctx) {
     }
   });
 
-  // 旧版第02章速通门已移除；速通入口统一位于入口大厅的难度专属门。
-
   // 南端：返回大厅
   const backDoor = addBox(1.5, 2.4, 0.25, 0, 1.2, 12.8, doorMat, false);
   interactables.push({
