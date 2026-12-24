@@ -429,6 +429,28 @@ function startSpeedrun() {
   isPlaying = true; controls.enabled = true; interact.enabled = true; requestLandscapeMode();
   toast('速通开始：第1至第3章，计时已启动。');
 }
+let speedrunCinematicTimers = [];
+function closeSpeedrunCinematic() {
+  speedrunCinematicTimers.forEach(clearTimeout);
+  speedrunCinematicTimers = [];
+  const cinematic = document.getElementById('speedrun-cinematic');
+  if (cinematic) cinematic.classList.add('hidden');
+  endingScreen.classList.remove('hidden');
+}
+function playSpeedrunCinematic() {
+  const cinematic = document.getElementById('speedrun-cinematic');
+  const stages = ['signal','results','hallway','logo'];
+  cinematic.classList.remove('hidden');
+  stages.forEach((stage, index) => cinematic.classList.toggle('stage-' + stage, index === 0));
+  speedrunCinematicTimers = [
+    setTimeout(() => { stages.forEach(s => cinematic.classList.remove('stage-' + s)); cinematic.classList.add('stage-results'); }, 7000),
+    setTimeout(() => { cinematic.classList.remove('stage-results'); cinematic.classList.add('stage-hallway'); }, 18000),
+    setTimeout(() => { cinematic.classList.remove('stage-hallway'); cinematic.classList.add('stage-logo'); }, 27000),
+    setTimeout(closeSpeedrunCinematic, 30000)
+  ];
+}
+document.getElementById('btn-cinematic-skip').addEventListener('click', closeSpeedrunCinematic);
+
 function finishSpeedrun() {
   if (!speedrunActive || speedrunFinished) return;
   speedrunFinished = true; speedrunActive = false; isPlaying = false; controls.enabled = false; interact.enabled = false; controls.resetInput();
@@ -438,7 +460,12 @@ function finishSpeedrun() {
   document.getElementById('ending-sub').textContent = 'TIME ATTACK · CHAPTER 01–03';
   document.getElementById('ending-text').textContent = '前三章速通完成。' + (isBest ? '\\n\\n新纪录已保存。' : '\\n\\n本次未打破个人最佳。');
   document.getElementById('ending-stats').textContent = '难度：' + (DIFFICULTIES[key] || DIFFICULTIES.uneasy).label + ' · 用时：' + formatRunTime(state.elapsed) + ' · 被抓次数：' + state.deaths + ' · 最佳：' + formatRunTime(records[key]);
-  endingScreen.classList.remove('hidden'); renderSpeedrunRecords();
+  document.getElementById('cinematic-time').textContent = formatRunTime(state.elapsed);
+  document.getElementById('cinematic-difficulty').textContent = (DIFFICULTIES[key] || DIFFICULTIES.uneasy).label;
+  document.getElementById('cinematic-deaths').textContent = String(state.deaths);
+  document.getElementById('cinematic-record').textContent = isBest ? 'NEW RECORD' : '记录已保存';
+  renderSpeedrunRecords();
+  playSpeedrunCinematic();
 }
 
 function triggerEnding() {
