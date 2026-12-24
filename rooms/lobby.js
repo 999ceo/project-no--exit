@@ -64,6 +64,16 @@ export function buildLobby(ctx) {
     }
   });
 
+  // 章节速通实体门：位于大厅西墙，独立于正常剧情出口。
+  const speedDoorMat = new THREE.MeshStandardMaterial({ color: 0x241719, roughness: 0.72, metalness: 0.25, emissive: 0x310609, emissiveIntensity: 0.55 });
+  addBox(0.22, 2.55, 1.62, -4.76, 1.28, 0, new THREE.MeshStandardMaterial({ color: 0x51433b, metalness: 0.45 }), false);
+  const lobbySpeedDoor = addBox(0.16, 2.28, 1.34, -4.62, 1.14, 0, speedDoorMat, false);
+  const lobbySpeedSign = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 0.58), new THREE.MeshBasicMaterial({ map: createSignTexture('CHAPTER 01\\nSPEEDRUN / 速通', '#190d0e', '#ff7777', 42) }));
+  lobbySpeedSign.rotation.y = Math.PI / 2; lobbySpeedSign.position.set(-4.48, 2.55, 0); group.add(lobbySpeedSign);
+  const lobbySpeedLamp = new THREE.PointLight(0xb51d28, 0.9, 4, 2);
+  lobbySpeedLamp.position.set(-4.25, 2.35, 0); group.add(lobbySpeedLamp); lights.push({ light: lobbySpeedLamp, baseIntensity: 0.9 });
+  interactables.push({ mesh: lobbySpeedDoor, label: '进入 第01章速通门', onInteract: () => { ctx.audio.playDoorOpen(); ctx.startChapterSpeedrun(1); } });
+
   const finalEntry = addBox(0.25, 2.6, 1.6, 4.82, 1.3, 0, new THREE.MeshStandardMaterial({ color: 0x2f3538, metalness: 0.5 }), false);
   const fSign = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.48), new THREE.MeshBasicMaterial({ map: createSignTexture('EXIT / 出口', '#2a1212', '#ff9999', 46) }));
   fSign.rotation.y = -Math.PI / 2; fSign.position.set(4.78, 2.85, 0); group.add(fSign);
