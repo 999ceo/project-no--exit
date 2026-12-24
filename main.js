@@ -345,7 +345,7 @@ function enterRoom(roomKey, spawnPos, spawnYaw = 0) {
   if (isHiding) toggleHide(camera.position, controls.yaw);
   if (currentRoom) scene.remove(currentRoom.group);
   state.room = roomKey; lastSpawn = { room: roomKey, pos: { ...spawnPos }, yaw: spawnYaw };
-  if (!campaignMemory.currentRunRooms.includes(roomKey)) {
+  if (!speedrunActive && !campaignMemory.currentRunRooms.includes(roomKey)) {
     campaignMemory.currentRunRooms.push(roomKey);
     saveCampaignMemory();
   }
@@ -369,7 +369,8 @@ function enterRoom(roomKey, spawnPos, spawnYaw = 0) {
   const difficulty = DIFFICULTIES[state.difficulty] || DIFFICULTIES.uneasy;
   const ghostConfig = currentRoom.ghost ? { ...currentRoom.ghost, speedPatrol: (currentRoom.ghost.speedPatrol || 1.75) * difficulty.patrol, speedChase: (currentRoom.ghost.speedChase || 2.95) * difficulty.chase, detectMultiplier: difficulty.detect } : currentRoom.ghost;
   ghost.configure(ghostConfig); updateLivesUI(); saveGame();
-  if (speedrunActive && currentRoom.name && /第\s*[4-9]章/.test(currentRoom.name)) finishSpeedrun();
+  if (speedrunActive && currentRoom.name && /第\s*3章/.test(currentRoom.name)) speedrunReachedChapter3 = true;
+  if (speedrunActive && speedrunReachedChapter3 && currentRoom.name && /第\s*[4-9]章/.test(currentRoom.name)) finishSpeedrun();
 }
 
 function onPlayerCaught() {
@@ -395,6 +396,7 @@ function onPlayerCaught() {
 const SPEEDRUN_KEY = 'project_no_exit_speedrun_records_v1';
 let speedrunActive = false;
 let speedrunFinished = false;
+let speedrunReachedChapter3 = false;
 const speedrunNames = { lost:'迷失', uneasy:'不安', nightmare:'梦魇', abyss:'深渊', despair:'绝望', endless:'无尽' };
 function readSpeedrunRecords() {
   try { const value = JSON.parse(localStorage.getItem(SPEEDRUN_KEY) || '{}'); return value && typeof value === 'object' ? value : {}; }
@@ -412,7 +414,7 @@ function renderSpeedrunRecords() {
   }).join('');
 }
 function startSpeedrun() {
-  audio.init(); saveSys.clear(); speedrunActive = true; speedrunFinished = false;
+  audio.init(); saveSys.clear(); speedrunActive = true; speedrunFinished = false; speedrunReachedChapter3 = false;
   roomVisitCounts = {}; stillnessTimer = 0; lastPlayerPosition = null;
   state = {
     mode: 'speedrun', difficulty: DIFFICULTIES[difficultySelect.value] ? difficultySelect.value : 'uneasy',
