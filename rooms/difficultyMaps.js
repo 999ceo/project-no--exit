@@ -266,6 +266,17 @@ function buildMap(ctx) {
     ctx.audio.playClick();
   }});
 
+
+  // 迁移旧走廊的墙面彩蛋入口：隐藏的褪色涂鸦可调查，并指向原有密令系统。
+  if(spec.scene==='secure'){
+    const [gx,gz]=spec.rooms[1];
+    const graffiti=add(.045,.34,2.35,gx-4.43,2.18,gz-2.05,darkMat,false);
+    interactables.push({mesh:graffiti,label:'检查墙上褪色的涂鸦',onInteract:()=>{
+      ctx.showNote('褪色的墙面涂鸦','这串旧密令仍然有效。前往“提示 / 密令”面板，输入你曾经发现的那串文字。');
+      ctx.audio.playClick();
+    }});
+  }
+
   // 最终出口固定在路线末端，必须完成三处调查。
   const [ex,ez]=spec.rooms[lastIndex];
   const exitOnX=exitSide==='e'||exitSide==='w';
