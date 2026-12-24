@@ -390,6 +390,53 @@ function onPlayerCaught() {
   }, 650);
 }
 
+const SPEEDRUN_KEY = 'project_no_exit_speedrun_records_v1';
+let speedrunActive = false;
+let speedrunFinished = false;
+const speedrunNames = { lost:'迷失', uneasy:'不安', nightmare:'梦魇', abyss:'深渊', despair:'绝望', endless:'无尽' };
+function readSpeedrunRecords() {
+  try { const value = JSON.parse(localStorage.getItem(SPEEDRUN_KEY) || '{}'); return value && typeof value === 'object' ? value : {}; }
+  catch (e) { return {}; }
+}
+function formatRunTime(seconds) {
+  const n = Math.max(0, Number(seconds) || 0); const m = Math.floor(n / 60); const s = Math.floor(n % 60); const ms = Math.floor((n % 1) * 1000);
+  return String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0') + '.' + String(ms).padStart(3,'0');
+}
+function renderSpeedrunRecords() {
+  const records = readSpeedrunRecords();
+  document.getElementById('speedrun-best-list').innerHTML = Object.keys(speedrunNames).map(key => {
+    const value = records[key];
+    return '<div class="speedrun-record-row"><span>' + speedrunNames[key] + '</span><strong>' + (Number.isFinite(value) ? formatRunTime(value) : '--:--.---') + '</strong></div>';
+  }).join('');
+}
+function startSpeedrun() {
+  audio.init(); saveSys.clear(); speedrunActive = true; speedrunFinished = false;
+  roomVisitCounts = {}; stillnessTimer = 0; lastPlayerPosition = null;
+  state = {
+    mode: 'speedrun', difficulty: DIFFICULTIES[difficultySelect.value] ? difficultySelect.value : 'uneasy',
+    room: 'lobby', pos: { x: 0, z: 3.2 }, yaw: 0, elapsed: 0, deaths: 0,
+    lives: (DIFFICULTIES[difficultySelect.value] || DIFFICULTIES.uneasy).lives,
+    flags: { chairMoved: false, corridorUnlocked: false, wardUnlocked: false, basementUnlocked: false, morgueUnlocked: false, powerOn: false }
+  };
+  flashlight.battery = 100; flashlight.toggle(true, true); inventory.loadItems([]);
+  enterRoom('lobby', state.pos, state.yaw);
+  document.getElementById('speedrun-screen').classList.add('hidden');
+  startScreen.classList.add('hidden'); pauseScreen.classList.add('hidden'); deathScreen.classList.add('hidden'); endingScreen.classList.add('hidden');
+  isPlaying = true; controls.enabled = true; interact.enabled = true; requestLandscapeMode();
+  toast('速通开始：第1至第3章，计时已启动。');
+}
+function finishSpeedrun() {
+  if (!speedrunActive || speedrunFinished) return;
+  speedrunFinished = true; speedrunActive = false; isPlaying = false; controls.enabled = false; interact.enabled = false; controls.resetInput();
+  ghost.configure({ enabled: false });
+  const records = readSpeedrunRecords(); const key = state.difficulty; const previous = records[key]; const isBest = !Number.isFinite(previous) || state.elapsed < previous;
+  if (isBest) { records[key] = state.elapsed; try { localStorage.setItem(SPEEDRUN_KEY, JSON.stringify(records)); } catch (e) {} }
+  document.getElementById('ending-sub').textContent = 'TIME ATTACK · CHAPTER 01–03';
+  document.getElementById('ending-text').textContent = '前三章速通完成。' + (isBest ? '\\n\\n新纪录已保存。' : '\\n\\n本次未打破个人最佳。');
+  document.getElementById('ending-stats').textContent = '难度：' + (DIFFICULTIES[key] || DIFFICULTIES.uneasy).label + ' · 用时：' + formatRunTime(state.elapsed) + ' · 被抓次数：' + state.deaths + ' · 最佳：' + formatRunTime(records[key]);
+  endingScreen.classList.remove('hidden'); renderSpeedrunRecords();
+}
+
 function triggerEnding() {
   stopGameOrientationGuide();
   isPlaying = false; controls.enabled = false; interact.enabled = false; controls.resetInput();
@@ -484,8 +531,11 @@ function continueGame() {
 }
 
 document.getElementById('btn-new-game').addEventListener('click', startNewGame);
+document.getElementById('btn-speedrun-open').addEventListener('click', () => { renderSpeedrunRecords(); startScreen.classList.add('hidden'); document.getElementById('speedrun-screen').classList.remove('hidden'); });
+document.getElementById('btn-speedrun-back').addEventListener('click', () => { document.getElementById('speedrun-screen').classList.add('hidden'); startScreen.classList.remove('hidden'); });
+document.getElementById('btn-speedrun-start').addEventListener('click', startSpeedrun);
 document.getElementById('btn-continue').addEventListener('click', continueGame);
-document.getElementById('btn-play-again').addEventListener('click', startNewGame);
+document.getElementById('btn-play-again').addEventListener('click', () => { if (speedrunFinished) { speedrunFinished = false; startScreen.classList.remove('hidden'); endingScreen.classList.add('hidden'); } else startNewGame(); });
 document.getElementById('btn-restart').addEventListener('click', startNewGame);
 document.getElementById('btn-retry').addEventListener('click', () => {
   deathScreen.classList.add('hidden');
