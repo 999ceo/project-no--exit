@@ -362,7 +362,7 @@ function enterRoom(roomKey, spawnPos, spawnYaw = 0) {
     setTimeout(() => { if (isPlaying && state.room === roomKey) toast('档案备注：该区域访问次数与玩家记忆不一致。'); }, 900);
   }
   const builder = ROOM_BUILDERS[roomKey] || buildLobby;
-  currentRoom = builder({ state, inventory, audio, horror, flashlight, toast, showNote, openKeypad, saveGame, enterRoom, toggleHide, triggerEnding });
+  currentRoom = builder({ state, inventory, audio, horror, flashlight, toast, showNote, openKeypad, saveGame, enterRoom, toggleHide, triggerEnding, startChapterSpeedrun });
   scene.add(currentRoom.group);
   areaLabel.textContent = currentRoom.name; objectiveLabel.textContent = currentRoom.objective || '';
   camera.position.set(spawnPos.x, CONFIG.player.eyeHeight, spawnPos.z); controls.setLook(spawnYaw, 0);
@@ -429,7 +429,7 @@ function startChapterSpeedrun(chapter) {
     lives: (DIFFICULTIES[difficultySelect.value] || DIFFICULTIES.uneasy).lives,
     flags: { chairMoved: false, corridorUnlocked: false, wardUnlocked: false, basementUnlocked: false, morgueUnlocked: false, powerOn: false }
   };
-  saveSys.clear();
+  // 章节速通不触碰剧情存档；原有普通进度必须保留。
   document.getElementById('start-screen').classList.add('hidden');
   document.getElementById('pause-screen').classList.add('hidden');
   document.getElementById('death-screen').classList.add('hidden');
