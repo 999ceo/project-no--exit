@@ -63,8 +63,20 @@ window.addEventListener('orientationchange', () => {
 });
 
 
+const DIFFICULTIES = {
+  lost: { label: '迷失', lives: 4, patrol: 0.78, chase: 0.78, detect: 0.78, hint: true },
+  uneasy: { label: '不安', lives: 3, patrol: 1, chase: 1, detect: 1, hint: true },
+  nightmare: { label: '梦魇', lives: 3, patrol: 1.12, chase: 1.12, detect: 1.12, hint: true },
+  abyss: { label: '深渊', lives: 2, patrol: 1.24, chase: 1.25, detect: 1.22, hint: false },
+  despair: { label: '绝望', lives: 1, patrol: 1.38, chase: 1.4, detect: 1.35, hint: false },
+  endless: { label: '无尽', lives: 1, patrol: 1.5, chase: 1.55, detect: 1.48, hint: false }
+};
+const difficultySelect = document.getElementById('difficulty-select');
+const difficultyDesc = document.getElementById('difficulty-desc');
+const difficultyDescriptions = { lost:'提示较充足，敌人感知与追逐压力较低，适合初次体验。', uneasy:'标准生存体验，资源、探索与追逐保持平衡。', nightmare:'敌人更敏锐，追逐更紧迫，异常事件压力提升。', abyss:'机会减少，敌人感知范围扩大，提示功能关闭。', despair:'仅有一次初始机会，追逐压力显著提升。', endless:'隐藏挑战：高强度敌人参数与极少容错。' };
+difficultySelect.addEventListener('change', () => { difficultyDesc.textContent = difficultyDescriptions[difficultySelect.value] || ''; });
 let state = {
-  room: 'lobby', pos: { x: 0, z: 3.2 }, yaw: 0, elapsed: 0, deaths: 0, lives: 3,
+  difficulty: 'uneasy', difficulty: DIFFICULTIES[difficultySelect.value] ? difficultySelect.value : 'uneasy', room: 'lobby', pos: { x: 0, z: 3.2 }, yaw: 0, elapsed: 0, deaths: 0, lives: (DIFFICULTIES[difficultySelect.value] || DIFFICULTIES.uneasy).lives,
   flags: { chairMoved: false, corridorUnlocked: false, wardUnlocked: false, basementUnlocked: false, morgueUnlocked: false, powerOn: false }
 };
 let currentRoom = null;
@@ -352,7 +364,9 @@ function enterRoom(roomKey, spawnPos, spawnYaw = 0) {
   scene.add(currentRoom.group);
   areaLabel.textContent = currentRoom.name; objectiveLabel.textContent = currentRoom.objective || '';
   camera.position.set(spawnPos.x, CONFIG.player.eyeHeight, spawnPos.z); controls.setLook(spawnYaw, 0);
-  ghost.configure(currentRoom.ghost); updateLivesUI(); saveGame();
+  const difficulty = DIFFICULTIES[state.difficulty] || DIFFICULTIES.uneasy;
+  const ghostConfig = currentRoom.ghost ? { ...currentRoom.ghost, speedPatrol: (currentRoom.ghost.speedPatrol || 1.75) * difficulty.patrol, speedChase: (currentRoom.ghost.speedChase || 2.95) * difficulty.chase, detectMultiplier: difficulty.detect } : currentRoom.ghost;
+  ghost.configure(ghostConfig); updateLivesUI(); saveGame();
 }
 
 function onPlayerCaught() {
@@ -380,7 +394,7 @@ function triggerEnding() {
   isPlaying = false; controls.enabled = false; interact.enabled = false; controls.resetInput();
   ghost.configure({ enabled: false }); saveSys.clear();
   const mins = Math.floor(state.elapsed / 60); const secs = Math.floor(state.elapsed % 60);
-  document.getElementById('ending-stats').textContent = `通关用时：${mins} 分 ${secs} 秒 · 被抓次数：${state.deaths}`;
+  document.getElementById('ending-stats').textContent = `难度：${(DIFFICULTIES[state.difficulty] || DIFFICULTIES.uneasy).label} · 通关用时：${mins} 分 ${secs} 秒 · 被抓次数：${state.deaths}`;
   document.getElementById('ending-text').textContent = '门开了。你确实走了出去。\n\n但出口监控的最后一帧里，你仍站在入口大厅。\n\n记录时间：比你开始游戏早 00:17。';
   document.getElementById('ending-screen').classList.remove('hidden');
 }
@@ -438,6 +452,7 @@ function continueGame() {
 
   // 兼容旧版本或字段不完整的存档，避免读取后因缺少 flags / 坐标而卡死。
   const raw = saved.state;
+  if (DIFFICULTIES[raw.difficulty]) difficultySelect.value = raw.difficulty;
   const validRoom = ROOM_BUILDERS[raw.room] ? raw.room : 'lobby';
   const finite = (value, fallback) => Number.isFinite(value) ? value : fallback;
   state = {
@@ -449,7 +464,8 @@ function continueGame() {
     yaw: finite(raw.yaw, 0),
     elapsed: Math.max(0, finite(raw.elapsed, 0)),
     deaths: Math.max(0, finite(raw.deaths, 0)),
-    lives: Math.max(0, Math.min(3, finite(raw.lives, 3))),
+    difficulty: DIFFICULTIES[raw.difficulty] ? raw.difficulty : 'uneasy',
+    lives: Math.max(0, Math.min(4, finite(raw.lives, (DIFFICULTIES[raw.difficulty] || DIFFICULTIES.uneasy).lives))),
     flags: {
       chairMoved: false, corridorUnlocked: false, wardUnlocked: false,
       basementUnlocked: false, morgueUnlocked: false, powerOn: false,
