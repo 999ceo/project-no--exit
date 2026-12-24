@@ -35,12 +35,12 @@ jobs:
           errors = []
           for source in sources:
               text = source.read_text(encoding='utf-8')
-              for target in re.findall(r"""(?:from\\s*|import\\s*)['"]((?:\\./|\\.\\./)[^'"]+)['"]""", text):
+              for target in re.findall(r"""(?:from\s*|import\s*)['"]((?:\./|\.\./)[^'"]+)['"]""", text):
                   resolved = (source.parent / target).resolve()
                   if not resolved.exists():
                       errors.append(f"{source}: missing {target}")
           if errors:
-              print("\\n".join(errors))
+              print("\n".join(errors))
               raise SystemExit(1)
           print("All active game-module relative imports resolve.")
           PY
