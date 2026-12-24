@@ -541,7 +541,7 @@ document.getElementById('btn-speedrun-back').addEventListener('click', () => { d
 document.getElementById('btn-speedrun-start').addEventListener('click', startSpeedrun);
 document.getElementById('btn-continue').addEventListener('click', continueGame);
 document.getElementById('btn-play-again').addEventListener('click', () => { if (speedrunFinished) { speedrunFinished = false; startScreen.classList.remove('hidden'); endingScreen.classList.add('hidden'); } else startNewGame(); });
-document.getElementById('btn-restart').addEventListener('click', startNewGame);
+document.getElementById('btn-restart').addEventListener('click', () => { if (speedrunActive) startSpeedrun(); else startNewGame(); });
 document.getElementById('btn-retry').addEventListener('click', () => {
   deathScreen.classList.add('hidden');
   if (state.lives <= 0) { if (speedrunActive) startSpeedrun(); else startNewGame(); }
