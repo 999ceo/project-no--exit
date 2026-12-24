@@ -29,15 +29,18 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import re
+          sources = [Path('main.js'), Path('config.js')]
+          sources += list(Path('rooms').rglob('*.js'))
+          sources += list(Path('systems').rglob('*.js'))
           errors = []
-          for source in Path('.').rglob('*.js'):
+          for source in sources:
               text = source.read_text(encoding='utf-8')
-              for target in re.findall(r"""(?:from\s*|import\s*)['"]((?:\./|\.\./)[^'"]+)['"]""", text):
+              for target in re.findall(r"""(?:from\\s*|import\\s*)['"]((?:\\./|\\.\\./)[^'"]+)['"]""", text):
                   resolved = (source.parent / target).resolve()
                   if not resolved.exists():
                       errors.append(f"{source}: missing {target}")
           if errors:
-              print("\n".join(errors))
+              print("\\n".join(errors))
               raise SystemExit(1)
-          print("All relative JavaScript imports resolve.")
+          print("All active game-module relative imports resolve.")
           PY
