@@ -61,8 +61,6 @@ export function buildWard(ctx) {
     onInteract: () => ctx.showNote('患者记录 · 03号', '姓名：林某\n入院原因：反复声称走廊尽头有人呼唤自己的名字。\n\n夜间观察：患者坚称，病房里的脚步声并不是从门外传来的。\n\n值班备注：请勿回应空床传出的敲击声。')
   });
 
-  // 旧版第三章实体速通门已移除；自动速通入口统一放在入口大厅。
-
   const exitDoor = addBox(0.25, 2.4, 1.5, 5.82, 1.2, 0, new THREE.MeshStandardMaterial({ color: 0x2d3336 }), false);
   interactables.push({
     mesh: exitDoor, label: '返回 无尽走廊',
