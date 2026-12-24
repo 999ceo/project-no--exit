@@ -42,7 +42,7 @@ export function buildFinalDoor(ctx) {
 
   return {
     name: '第7章 · 最后一扇门',
-    objective: isOn ? '目标：用出口密钥 + 密码 8462 逃脱' : '目标：恢复总电源并取得停尸间的出口密钥',
+    objective: isOn ? (ctx.state.mode === 'auto-escape' ? '目标：打开最后一扇门，输入密码 8462 完成速通' : '目标：用出口密钥 + 密码 8462 逃脱') : '目标：恢复总电源并取得停尸间的出口密钥',
     group, colliders, interactables, lights, ghost: { enabled: false }
   };
 }
