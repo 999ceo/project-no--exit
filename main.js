@@ -335,19 +335,16 @@ document.querySelectorAll('.close-btn').forEach((btn) => {
 });
 
 function saveGame(positionOverride = null) {
-  if (speedrunActive) return;
   const savePosition = positionOverride || camera.position;
   state.pos = { x: savePosition.x, z: savePosition.z }; state.yaw = controls.yaw;
   saveSys.save({ state, items: inventory.items, battery: flashlight.battery });
 }
 
 function enterRoom(roomKey, spawnPos, spawnYaw = 0) {
-  // 切换房间时清除旧房间的交互目标，防止手机合成 click 再次触发旧速通门。
-  interact._clear();
   if (isHiding) toggleHide(camera.position, controls.yaw);
   if (currentRoom) scene.remove(currentRoom.group);
   state.room = roomKey; lastSpawn = { room: roomKey, pos: { ...spawnPos }, yaw: spawnYaw };
-  if (!speedrunActive && !campaignMemory.currentRunRooms.includes(roomKey)) {
+  if (!campaignMemory.currentRunRooms.includes(roomKey)) {
     campaignMemory.currentRunRooms.push(roomKey);
     saveCampaignMemory();
   }
@@ -364,7 +361,7 @@ function enterRoom(roomKey, spawnPos, spawnYaw = 0) {
     setTimeout(() => { if (isPlaying && state.room === roomKey) toast('档案备注：该区域访问次数与玩家记忆不一致。'); }, 900);
   }
   const builder = ROOM_BUILDERS[roomKey] || buildLobby;
-  currentRoom = builder({ state, inventory, audio, horror, flashlight, toast, showNote, openKeypad, saveGame, enterRoom, toggleHide, triggerEnding, startAutoEscape });
+  currentRoom = builder({ state, inventory, audio, horror, flashlight, toast, showNote, openKeypad, saveGame, enterRoom, toggleHide, triggerEnding });
   scene.add(currentRoom.group);
   areaLabel.textContent = currentRoom.name; objectiveLabel.textContent = currentRoom.objective || '';
   camera.position.set(spawnPos.x, CONFIG.player.eyeHeight, spawnPos.z); controls.setLook(spawnYaw, 0);
@@ -393,149 +390,8 @@ function onPlayerCaught() {
   }, 650);
 }
 
-const SPEEDRUN_KEY = 'project_no_exit_chapter_speedrun_records_v2';
-let speedrunActive = false;
-let speedrunFinished = false;
-let speedrunChapter = 1;
-const speedrunNames = { lost:'迷失', uneasy:'不安', nightmare:'梦魇', abyss:'深渊', despair:'绝望', endless:'无尽' };
-const chapterNames = { 1:'入口大厅', 2:'无尽走廊', 3:'废弃病房' };
-function readSpeedrunRecords() {
-  try { const value = JSON.parse(localStorage.getItem(SPEEDRUN_KEY) || '{}'); return value && typeof value === 'object' ? value : {}; }
-  catch (e) { return {}; }
-}
-function formatRunTime(seconds) {
-  const n = Math.max(0, Number(seconds) || 0); const m = Math.floor(n / 60); const s = Math.floor(n % 60); const ms = Math.floor((n % 1) * 1000);
-  return String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0') + '.' + String(ms).padStart(3,'0');
-}
-function startAutoEscape() {
-  const difficulty = DIFFICULTIES[difficultySelect.value] ? difficultySelect.value : 'uneasy';
-  if (!['lost', 'uneasy', 'nightmare'].includes(difficulty)) {
-    toast('自动速通入口仅在前三档难度开放。');
-    return;
-  }
-  audio.init();
-  speedrunActive = true;
-  speedrunFinished = false;
-  speedrunChapter = 1;
-  stopGameOrientationGuide();
-  isPlaying = false;
-  controls.enabled = false;
-  interact.enabled = false;
-  controls.resetInput();
-
-  // 自动完成全流程任务，但保留最后一步：由玩家亲自打开最终出口。
-  state = {
-    mode: 'auto-escape',
-    difficulty,
-    room: 'lobby',
-    pos: { x: 0, z: 3.2 },
-    yaw: 0,
-    elapsed: 0,
-    deaths: 0,
-    lives: (DIFFICULTIES[difficulty] || DIFFICULTIES.uneasy).lives,
-    flags: {
-      chairMoved: true,
-      corridorUnlocked: true,
-      wardUnlocked: true,
-      basementUnlocked: true,
-      morgueUnlocked: true,
-      powerOn: true
-    }
-  };
-  inventory.loadItems([{
-    id: 'exit_key',
-    name: '出口密钥',
-    desc: '速通系统已自动完成前置任务并取得出口密钥。'
-  }]);
-  flashlight.battery = 100;
-  flashlight.toggle(true, true);
-
-  document.getElementById('start-screen').classList.add('hidden');
-  document.getElementById('pause-screen').classList.add('hidden');
-  document.getElementById('death-screen').classList.add('hidden');
-  document.getElementById('ending-screen').classList.add('hidden');
-  document.getElementById('speedrun-cinematic').classList.add('hidden');
-
-  // 关闭可能残留的弹窗与旧交互状态，确保传送后能立即操作最终门。
-  document.getElementById('keypad-panel').classList.add('hidden');
-  interact._clear();
-  controls.lockedPosition = false;
-  isHiding = false;
-  // 最终门位于 z=-4.75；出生在 z=-2.35，正对门且处于可靠交互距离内。
-  const finalSpawn = { x: 0, z: -2.35 };
-  enterRoom('finalDoor', finalSpawn, 0);
-  state.pos = { ...finalSpawn };
-  isPlaying = true;
-  controls.enabled = true;
-  interact.enabled = true;
-  interact.update(currentRoom ? currentRoom.interactables : []);
-  requestLandscapeMode();
-  toast('所有前置任务已自动完成。出口就在眼前，输入墙上的密码打开最后一扇门。');
-}
-let speedrunCinematicTimers = [];
-function closeSpeedrunCinematic() {
-  speedrunCinematicTimers.forEach(clearTimeout);
-  speedrunCinematicTimers = [];
-  const cinematic = document.getElementById('speedrun-cinematic');
-  if (cinematic) {
-    cinematic.classList.remove('stage-signal','stage-results','stage-hallway','stage-logo');
-    cinematic.classList.add('hidden');
-  }
-  endingScreen.classList.remove('hidden');
-}
-function playSpeedrunCinematic() {
-  const cinematic = document.getElementById('speedrun-cinematic');
-  if (!cinematic) { endingScreen.classList.remove('hidden'); return; }
-  speedrunCinematicTimers.forEach(clearTimeout);
-  speedrunCinematicTimers = [];
-  const stages = ['signal','results','hallway','logo'];
-  cinematic.classList.remove('hidden','stage-signal','stage-results','stage-hallway','stage-logo');
-  cinematic.classList.add('stage-signal');
-  // 30 秒完整结算演出：信号干扰 → 结算数据 → 走廊反转 → NO EXIT 标志。
-  speedrunCinematicTimers = [
-    setTimeout(() => { cinematic.classList.remove('stage-signal'); cinematic.classList.add('stage-results'); }, 7000),
-    setTimeout(() => { cinematic.classList.remove('stage-results'); cinematic.classList.add('stage-hallway'); }, 18000),
-    setTimeout(() => { cinematic.classList.remove('stage-hallway'); cinematic.classList.add('stage-logo'); }, 27000),
-    setTimeout(closeSpeedrunCinematic, 30000)
-  ];
-}
-document.getElementById('btn-cinematic-skip').addEventListener('click', closeSpeedrunCinematic);
-
-function finishSpeedrun() {
-  if (!speedrunActive || speedrunFinished) return;
-  speedrunFinished = true;
-  speedrunActive = false;
-  isPlaying = false;
-  controls.enabled = false;
-  interact.enabled = false;
-  controls.resetInput();
-  interact._clear();
-  document.getElementById('keypad-panel').classList.add('hidden');
-  ghost.configure({ enabled: false });
-
-  const records = readSpeedrunRecords();
-  if (!records.autoEscape || typeof records.autoEscape !== 'object') records.autoEscape = {};
-  const key = state.difficulty;
-  const previous = Number(records.autoEscape[key]) || 0;
-  const clearCount = previous + 1;
-  const isBest = previous === 0;
-  records.autoEscape[key] = clearCount;
-  try { localStorage.setItem(SPEEDRUN_KEY, JSON.stringify(records)); } catch (e) {}
-
-  const difficultyLabel = (DIFFICULTIES[key] || DIFFICULTIES.uneasy).label;
-  document.getElementById('ending-sub').textContent = 'FULL ROUTE · AUTO ESCAPE SUCCESSFUL';
-  document.getElementById('ending-text').textContent = '全流程自动速通完成。前置任务已由系统处理，最后一扇门由你亲自开启。' + (isBest ? '\\n\\n首次完成记录已保存。' : '\\n\\n本难度累计完成 ' + clearCount + ' 次。');
-  document.getElementById('ending-stats').textContent = '模式：全流程自动速通 · 难度：' + difficultyLabel + ' · 本难度完成次数：' + clearCount + ' 次 · 被抓次数：' + state.deaths;
-  document.getElementById('cinematic-time').textContent = 'AUTO ESCAPE';
-  document.getElementById('cinematic-difficulty').textContent = difficultyLabel;
-  document.getElementById('cinematic-deaths').textContent = String(state.deaths);
-  document.getElementById('cinematic-record').textContent = isBest ? 'FIRST CLEAR' : 'CLEAR #' + clearCount;
-  document.querySelector('.cinema-results h2').textContent = 'FULL ROUTE · COMPLETED';
-  playSpeedrunCinematic();
-}
 
 function triggerEnding() {
-  if (speedrunActive) { finishSpeedrun(); return; }
   stopGameOrientationGuide();
   isPlaying = false; controls.enabled = false; interact.enabled = false; controls.resetInput();
   ghost.configure({ enabled: false }); saveSys.clear();
@@ -564,7 +420,6 @@ const btnContinue = document.getElementById('btn-continue');
 if (saveSys.hasSave()) btnContinue.classList.remove('hidden');
 
 function startNewGame() {
-  speedrunActive = false; speedrunFinished = false;
   audio.init(); saveSys.clear();
   roomVisitCounts = {}; stillnessTimer = 0; lastPlayerPosition = null;
   if (campaignMemory.playthroughs > 0 && campaignMemory.currentRunRooms.length) campaignMemory.lastRunRooms = [...campaignMemory.currentRunRooms];
@@ -632,7 +487,7 @@ function continueGame() {
 document.getElementById('btn-new-game').addEventListener('click', startNewGame);
 
 document.getElementById('btn-continue').addEventListener('click', continueGame);
-document.getElementById('btn-play-again').addEventListener('click', () => { speedrunFinished = false; startScreen.classList.remove('hidden'); endingScreen.classList.add('hidden'); document.getElementById('speedrun-cinematic').classList.add('hidden'); });
+document.getElementById('btn-play-again').addEventListener('click', () => { startScreen.classList.remove('hidden'); endingScreen.classList.add('hidden'); });
 document.getElementById('btn-restart').addEventListener('click', startNewGame);
 document.getElementById('btn-retry').addEventListener('click', () => {
   deathScreen.classList.add('hidden');
