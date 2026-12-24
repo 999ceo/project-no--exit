@@ -335,6 +335,7 @@ document.querySelectorAll('.close-btn').forEach((btn) => {
 });
 
 function saveGame(positionOverride = null) {
+  if (speedrunActive) return;
   const savePosition = positionOverride || camera.position;
   state.pos = { x: savePosition.x, z: savePosition.z }; state.yaw = controls.yaw;
   saveSys.save({ state, items: inventory.items, battery: flashlight.battery });
@@ -466,6 +467,7 @@ const btnContinue = document.getElementById('btn-continue');
 if (saveSys.hasSave()) btnContinue.classList.remove('hidden');
 
 function startNewGame() {
+  speedrunActive = false; speedrunFinished = false;
   audio.init(); saveSys.clear();
   roomVisitCounts = {}; stillnessTimer = 0; lastPlayerPosition = null;
   if (campaignMemory.playthroughs > 0 && campaignMemory.currentRunRooms.length) campaignMemory.lastRunRooms = [...campaignMemory.currentRunRooms];
@@ -539,7 +541,7 @@ document.getElementById('btn-play-again').addEventListener('click', () => { if (
 document.getElementById('btn-restart').addEventListener('click', startNewGame);
 document.getElementById('btn-retry').addEventListener('click', () => {
   deathScreen.classList.add('hidden');
-  if (state.lives <= 0) startNewGame();
+  if (state.lives <= 0) { if (speedrunActive) startSpeedrun(); else startNewGame(); }
   else { enterRoom(lastSpawn.room, lastSpawn.pos, lastSpawn.yaw); isPlaying = true; controls.enabled = true; interact.enabled = true; requestLandscapeMode(); }
 });
 document.getElementById('btn-menu').addEventListener('click', (e) => {
