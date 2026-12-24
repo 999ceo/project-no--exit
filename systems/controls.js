@@ -96,6 +96,13 @@ export class PlayerControls {
 
   _onTouchMove(e) {
     if (!this.enabled) return;
+    // Only cancel the browser gesture when this control system owns the touch.
+    // Untracked touches (menu buttons, HUD buttons, selectors) must keep their
+    // native click/tap behavior, otherwise iOS may swallow the resulting click.
+    const ownsTouch = Array.from(e.changedTouches).some((touch) =>
+      touch.identifier === this.joyTouchId || touch.identifier === this.lookTouchId
+    );
+    if (!ownsTouch) return;
     e.preventDefault();
     const maxR = CONFIG.controls.joystickMaxRadius;
     for (const touch of e.changedTouches) {
