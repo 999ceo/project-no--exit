@@ -1,0 +1,178 @@
+import * as THREE from 'three';
+
+// 六张独立关卡：共享渲染工具，但拥有各自的空间拓扑、材质、陈设与事件。
+const MAPS = {
+  lost: {
+    name:'Ⅰ · 迷失 / 废弃综合医院', objective:'目标：搜寻三份病区记录，找到住院楼出口。',
+    wall:'#66716d', tileA:'#a6aaa0', tileB:'#777f78', accent:'#8c9a91', light:0xd8e3d8, fog:0x18211f,
+    rooms:[[0,0],[0,-15],[0,-30],[0,-45]], links:[[0,1],[1,2],[2,3]], prop:'ward', ghost:false
+  },
+  uneasy: {
+    name:'Ⅱ · 不安 / 封闭疗养院', objective:'目标：检查三处值班区域，找到疗养院外门钥匙。',
+    wall:'#6d7770', tileA:'#a9aaa0', tileB:'#81877d', accent:'#8d9b88', light:0xd9dfc9, fog:0x1c211d,
+    rooms:[[0,0],[0,-15],[-14,-15],[14,-15],[0,-30]], links:[[0,1],[1,2],[1,3],[1,4]], prop:'asylum', ghost:false
+  },
+  nightmare: {
+    name:'Ⅲ · 梦魇 / 地下研究设施', objective:'目标：恢复三处实验终端，解锁隔离区出口。',
+    wall:'#58636a', tileA:'#737d80', tileB:'#414c52', accent:'#4c9b9a', light:0xb7d5d4, fog:0x111b20,
+    rooms:[[0,0],[0,-15],[-14,-15],[-14,-30],[0,-30],[14,-30]], links:[[0,1],[1,2],[2,3],[3,4],[4,5]], prop:'lab', ghost:true
+  },
+  abyss: {
+    name:'Ⅳ · 深渊 / 地下废弃城区', objective:'目标：启动三座供电节点，打开地铁检修出口。',
+    wall:'#55534e', tileA:'#77746c', tileB:'#484945', accent:'#b08a55', light:0xc4b99b, fog:0x201b16,
+    rooms:[[0,0],[0,-15],[14,-15],[14,0],[14,15],[0,15]], links:[[0,1],[1,2],[2,3],[3,4],[4,5]], prop:'metro', ghost:true
+  },
+  despair: {
+    name:'Ⅴ · 绝望 / 封锁隔离区', objective:'目标：解除三道隔离锁，抵达隔离区外侧。',
+    wall:'#6c625c', tileA:'#8b8177', tileB:'#514c48', accent:'#9d6254', light:0xd4c4b7, fog:0x211916,
+    rooms:[[0,0],[-14,0],[-14,-15],[0,-15],[14,-15],[14,0]], links:[[0,1],[1,2],[2,3],[3,4],[4,5]], prop:'quarantine', ghost:true
+  },
+  endless: {
+    name:'Ⅵ · 无尽 / 非线性异常迷宫', objective:'目标：寻找三个不稳定锚点。不要相信刚刚走过的路。',
+    wall:'#62666a', tileA:'#9a9b98', tileB:'#666a6c', accent:'#777d8b', light:0xd2d9df, fog:0x171a20,
+    rooms:[[0,0],[0,-15],[14,-15],[14,0],[0,0],[0,15],[-14,15],[-14,0]], links:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7]], prop:'liminal', ghost:true
+  }
+};
+
+function makeGrimeTexture(base, seed, repeatX=1, repeatY=1) {
+  const canvas=document.createElement('canvas'); canvas.width=512; canvas.height=512;
+  const c=canvas.getContext('2d'); c.fillStyle=base; c.fillRect(0,0,512,512);
+  let n=seed>>>0;
+  const rand=()=>{ n=(n*1664525+1013904223)>>>0; return n/4294967296; };
+  for(let i=0;i<18000;i++){
+    const x=rand()*512,y=rand()*512,r=0.4+rand()*3.2,a=0.025+rand()*0.12;
+    c.fillStyle=rand()>.48?`rgba(235,235,220,${a})`:`rgba(8,10,10,${a*1.5})`;
+    c.beginPath(); c.arc(x,y,r,0,Math.PI*2); c.fill();
+  }
+  // 细长水渍与纵向污痕
+  for(let i=0;i<42;i++){
+    const x=rand()*512,y=rand()*512,h=18+rand()*150;
+    c.fillStyle=`rgba(10,15,14,${0.035+rand()*0.08})`; c.fillRect(x,y,1+rand()*4,h);
+  }
+  const t=new THREE.CanvasTexture(canvas); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(repeatX,repeatY); t.anisotropy=4; return t;
+}
+function buildMap(ctx) {
+  const spec=MAPS[ctx.state.difficulty]||MAPS.uneasy;
+  const group=new THREE.Group(), colliders=[], interactables=[], lights=[];
+  const wallMat=new THREE.MeshStandardMaterial({map:makeGrimeTexture(spec.wall,ctx.state.difficulty.length*981,2,1),color:0xffffff,roughness:.96});
+  const floorMat=new THREE.MeshStandardMaterial({map:makeGrimeTexture(spec.tileA,ctx.state.difficulty.length*421,5,5),roughness:.92});
+  const tileMat=new THREE.MeshStandardMaterial({map:makeGrimeTexture(spec.tileB,ctx.state.difficulty.length*217,3,3),roughness:.94});
+  const metalMat=new THREE.MeshStandardMaterial({color:0x414747,metalness:.68,roughness:.72});
+  const darkMat=new THREE.MeshStandardMaterial({color:0x171b1c,roughness:.98});
+  const accentMat=new THREE.MeshStandardMaterial({color:spec.accent,metalness:.28,roughness:.78});
+  const add=(w,h,d,x,y,z,mat,solid=true)=>{
+    const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat); m.position.set(x,y,z); group.add(m);
+    if(solid) colliders.push(new THREE.Box3().setFromObject(m)); return m;
+  };
+  const half=4.6, height=3.75, gap=2.25;
+  const nodeLinks=spec.rooms.map(()=>({n:false,s:false,e:false,w:false}));
+  for(const [a,b] of spec.links){
+    const p=spec.rooms[a],q=spec.rooms[b];
+    if(Math.abs(p[0]-q[0])>Math.abs(p[1]-q[1])) {nodeLinks[a][q[0]>p[0]?'e':'w']=true;nodeLinks[b][q[0]>p[0]?'w':'e']=true;}
+    else {nodeLinks[a][q[1]>p[1]?'s':'n']=true;nodeLinks[b][q[1]>p[1]?'n':'s']=true;}
+  }
+  spec.rooms.forEach(([x,z],i)=>{
+    add(9.2,.22,9.2,x,-.11,z,floorMat,false);
+    add(9.2,.16,9.2,x,height,z,darkMat,false);
+    const wall=(side,offset,width)=>{
+      if(side==='n'||side==='s'){
+        const zz=z+(side==='n'?-half:half);
+        if(nodeLinks[i][side]){
+          const seg=(9.2-gap)/2; add(seg,height,.28,x-(gap+seg)/2,height/2,zz,wallMat); add(seg,height,.28,x+(gap+seg)/2,height/2,zz,wallMat);
+          add(gap,.18,.34,x,height-.18,zz,metalMat,false);
+        } else add(9.2,height,.28,x,height/2,zz,wallMat);
+      } else {
+        const xx=x+(side==='e'?half:-half);
+        if(nodeLinks[i][side]){
+          const seg=(9.2-gap)/2; add(.28,height,seg,xx,height/2,z-(gap+seg)/2,wallMat); add(.28,height,seg,xx,height/2,z+(gap+seg)/2,wallMat);
+          add(.34,.18,gap,xx,height-.18,z,metalMat,false);
+        } else add(.28,height,9.2,xx,height/2,z,wallMat);
+      }
+    };
+    ['n','s','e','w'].forEach(s=>wall(s));
+    // 天花板分格与老化灯具
+    for(let k=-1;k<=1;k++){
+      const panel=add(2.85,.035,2.85,x+k*3.05,height-.1,z,darkMat,false);
+      panel.material=wallMat;
+    }
+    const lamp=new THREE.Mesh(new THREE.BoxGeometry(1.25,.08,.42),new THREE.MeshStandardMaterial({color:0xd9e4df,emissive:spec.light,emissiveIntensity:.55}));
+    lamp.position.set(x,3.48,z-1.1); group.add(lamp);
+    const light=new THREE.PointLight(spec.light,i===0?3.4:2.5,12,1.7); light.position.set(x,3.22,z-1.1); group.add(light); lights.push({light,baseIntensity:light.intensity});
+    // 污渍地砖、踢脚线与局部墙面补丁
+    for(let k=0;k<7;k++){
+      const px=x+(Math.random()-.5)*7.4,pz=z+(Math.random()-.5)*7.4;
+      const stain=add(.25+Math.random()*.65,.012,.18+Math.random()*.55,px,.012,pz,tileMat,false);
+      stain.rotation.y=Math.random()*Math.PI;
+    }
+    add(8.9,.16,.12,x,.22,z+half-.18,metalMat,false);
+    // 各地图的专属陈设
+    if(spec.prop==='ward'||spec.prop==='asylum'||spec.prop==='quarantine'){
+      const bed=add(1.45,.34,2.5,x-2.25,.55,z+.4,metalMat,true);
+      add(1.32,.12,2.28,x-2.25,.79,z+.4,new THREE.MeshStandardMaterial({color:0x8c918b,roughness:1}),false);
+      add(.5,.62,.5,x+2.55,.34,z-2.1,metalMat,true);
+      if(spec.prop!=='ward') add(.7,1.15,.12,x+2.55,1.05,z-2.45,accentMat,false);
+    } else if(spec.prop==='lab'){
+      add(2.4,1.1,.8,x-2.6,.55,z+2.1,metalMat,true);
+      for(let k=0;k<3;k++) add(.42,.9,.12,x+1.8+k*.58,1.25,z-2.7,accentMat,false);
+      add(.7,1.4,.7,x+2.7,.7,z+2.4,darkMat,true);
+    } else if(spec.prop==='metro'){
+      add(3.6,.35,.55,x-2.3,.28,z+2.9,metalMat,true);
+      for(let k=0;k<4;k++) add(.18,.9,.18,x+2.1+k*.45,.45,z-2.7,metalMat,true);
+      add(1.4,1.8,.16,x+2.6,.9,z+2.4,darkMat,true);
+    } else {
+      add(1.8,1.2,.65,x-2.6,.6,z+2.6,metalMat,true);
+      add(.22,2.2,.22,x+2.8,1.1,z-2.4,accentMat,true);
+      add(1.5,.08,1.5,x+2.0,2.7,z+2.2,darkMat,false);
+    }
+    // 破碎吊顶边角、散落文件和小型杂物
+    for(let k=0;k<5;k++){
+      const debris=add(.18+Math.random()*.38,.025,.12+Math.random()*.34,x+(Math.random()-.5)*6,.025,z+(Math.random()-.5)*6,metalMat,false);
+      debris.rotation.y=Math.random()*Math.PI;
+    }
+  });
+  // 房间之间的独立连接廊道；每条通道都有自己的侧墙和灯位。
+  spec.links.forEach(([a,b],idx)=>{
+    const p=spec.rooms[a],q=spec.rooms[b],dx=q[0]-p[0],dz=q[1]-p[1];
+    const horizontal=Math.abs(dx)>Math.abs(dz),len=Math.hypot(dx,dz)-9.2;
+    if(len<=0.1)return;
+    const mx=(p[0]+q[0])/2,mz=(p[1]+q[1])/2;
+    if(horizontal){
+      add(len,.22,2.25,mx,-.11,mz,floorMat,false); add(len,height,.2,mx,height/2,mz-1.24,wallMat); add(len,height,.2,mx,height/2,mz+1.24,wallMat);
+    } else {
+      add(2.25,.22,len,mx,-.11,mz,floorMat,false); add(.2,height,len,mx-1.24,height/2,mz,wallMat); add(.2,height,len,mx+1.24,height/2,mz,wallMat);
+    }
+    const ceiling=add(horizontal?len:.2,.12,horizontal?.2:len,mx,height-.06,mz,darkMat,false);
+    const lamp=new THREE.Mesh(new THREE.BoxGeometry(.75,.07,.32),new THREE.MeshStandardMaterial({color:0xdde1d7,emissive:spec.light,emissiveIntensity:.35}));
+    lamp.position.set(mx,3.48,mz); group.add(lamp);
+    const l=new THREE.PointLight(spec.light,1.45,8,1.8); l.position.set(mx,3.15,mz); group.add(l); lights.push({light:l,baseIntensity:1.45});
+  });
+  // 三个可调查的关键物件，放在不同区域，互动后触发独立环境事件。
+  const collected=ctx.state.flags.mapCollected||[];
+  const itemNodes=[Math.min(1,spec.rooms.length-1),Math.floor((spec.rooms.length-1)/2),spec.rooms.length-1];
+  const itemNames=spec.prop==='lab'?['实验记录','样本编号','门禁芯片']:spec.prop==='metro'?['供电保险','检修日志','控制钥匙']:['病区记录','值班日志','出口钥匙'];
+  itemNodes.forEach((node,index)=>{
+    const [x,z]=spec.rooms[node],px=x+(index%2?2.3:-2.2),pz=z+(index===1?2.2:-2.1);
+    const mesh=add(.38,.08,.28,px,.92,pz,index===2?accentMat:metalMat,false);
+    mesh.rotation.y=.2+index*.45;
+    if(collected.includes(index)) mesh.visible=false;
+    interactables.push({mesh,label:collected.includes(index)?'已检查':'调查 '+itemNames[index],onInteract:()=>{
+      const next=ctx.state.flags.mapCollected||[]; if(!next.includes(index)) next.push(index); ctx.state.flags.mapCollected=next;
+      mesh.visible=false; ctx.audio.playPickup(); ctx.toast('已记录：'+itemNames[index]+'（'+next.length+'/3）');
+      if(index===1 && spec.ghost) { ctx.horror.triggerGlitch(.42); ctx.audio.playJumpscare(); }
+      ctx.saveGame();
+    }});
+  });
+  // 最终出口固定在路线末端，必须完成三处调查。
+  const [ex,ez]=spec.rooms[spec.rooms.length-1];
+  const exit=add(.22,2.65,2.25,ex+3.9,1.32,ez,accentMat,false);
+  const exitLight=new THREE.PointLight(0x9b2929,.7,4); exitLight.position.set(ex+3.2,2.1,ez); group.add(exitLight);
+  interactables.push({mesh:exit,label:'检查出口门',onInteract:()=>{
+    const count=(ctx.state.flags.mapCollected||[]).length;
+    if(count<3){ctx.audio.playLocked();ctx.toast('门禁未解除：还需要检查 '+(3-count)+' 处区域。');return;}
+    ctx.audio.playDoorOpen();ctx.triggerEnding();
+  }});
+  // 仅第3至第6张地图启用巡逻追逐；前两张完全没有追逐AI。
+  const ghost=spec.ghost?{enabled:true,type:'shadow',speedPatrol:1.25,speedChase:2.15,waypoints:spec.rooms.filter((_,i)=>i%2===0).map(([x,z])=>({x,z}))}:{enabled:false};
+  return {name:spec.name,objective:spec.objective,group,colliders,interactables,lights,ghost};
+}
+export function buildDifficultyMap(ctx){return buildMap(ctx);}
