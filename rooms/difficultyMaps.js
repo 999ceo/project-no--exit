@@ -277,6 +277,28 @@ function buildMap(ctx) {
     }});
   }
 
+
+  // 出生点正前方的醒目密令牌：六张地图均可见，保留原密令输入机制。
+  {
+    const plaque=add(4.25,.78,.14,0,3.02,-4.43,metalMat,false);
+    const codeCanvas=document.createElement('canvas'); codeCanvas.width=1280; codeCanvas.height=240;
+    const codeCtx=codeCanvas.getContext('2d');
+    codeCtx.fillStyle='#171b1b'; codeCtx.fillRect(0,0,1280,240);
+    codeCtx.strokeStyle='#9c7742'; codeCtx.lineWidth=12; codeCtx.strokeRect(12,12,1256,216);
+    codeCtx.textAlign='center'; codeCtx.textBaseline='middle';
+    codeCtx.shadowColor='#ffc96b'; codeCtx.shadowBlur=20;
+    codeCtx.fillStyle='#f5d58a'; codeCtx.font='bold 104px "Noto Sans SC","Microsoft YaHei",sans-serif';
+    codeCtx.fillText('特朗普高市早苗99',640,120);
+    const codeTexture=new THREE.CanvasTexture(codeCanvas); codeTexture.anisotropy=8;
+    const codeMaterial=new THREE.MeshBasicMaterial({map:codeTexture,side:THREE.DoubleSide});
+    const codeSign=new THREE.Mesh(new THREE.PlaneGeometry(3.98,.66),codeMaterial);
+    codeSign.position.set(0,3.02,-4.345); group.add(codeSign);
+    interactables.push({mesh:codeSign,label:'查看出生点墙上的密令',onInteract:()=>{
+      ctx.showNote('出生点墙面密令','特朗普高市早苗99\\n\\n记住这串文字。打开“提示 / 密令”面板，输入后可以领取隐藏提示。');
+      ctx.audio.playClick();
+    }});
+  }
+
   // 最终出口固定在路线末端，必须完成三处调查。
   const [ex,ez]=spec.rooms[lastIndex];
   const exitOnX=exitSide==='e'||exitSide==='w';
