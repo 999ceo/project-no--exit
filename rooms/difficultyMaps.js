@@ -13,14 +13,14 @@ const MAPS = {
     rooms:[[0,0],[0,-15],[-14,-15],[14,-15],[0,-30]], links:[[0,1],[1,2],[1,3],[1,4]], prop:'asylum', ghost:false, scene:'secure'
   },
   nightmare: {
-    name:'Ⅲ · 梦魇 / 地下研究设施', objective:'目标：恢复三处实验终端，解锁隔离区出口。',
+    name:'Ⅲ · 梦魇 / 地下废弃城区', objective:'目标：启动三座供电节点，打开地铁检修出口。',
     wall:'#58636a', tileA:'#737d80', tileB:'#414c52', accent:'#4c9b9a', light:0xb7d5d4, fog:0x111b20,
-    rooms:[[0,0],[0,-15],[-14,-15],[-14,-30],[0,-30],[14,-30]], links:[[0,1],[1,2],[2,3],[3,4],[4,5]], prop:'lab', ghost:true, scene:'city'
+    rooms:[[0,0],[0,-15],[-14,-15],[-14,-30],[0,-30],[14,-30]], links:[[0,1],[1,2],[2,3],[3,4],[4,5]], prop:'metro', ghost:true, scene:'city'
   },
   abyss: {
-    name:'Ⅳ · 深渊 / 地下废弃城区', objective:'目标：启动三座供电节点，打开地铁检修出口。',
+    name:'Ⅳ · 深渊 / 地下研究设施', objective:'目标：恢复三处实验终端，解锁隔离区出口。',
     wall:'#55534e', tileA:'#77746c', tileB:'#484945', accent:'#b08a55', light:0xc4b99b, fog:0x201b16,
-    rooms:[[0,0],[0,-15],[14,-15],[14,0],[14,15],[0,15]], links:[[0,1],[1,2],[2,3],[3,4],[4,5]], prop:'metro', ghost:true, scene:'lab'
+    rooms:[[0,0],[0,-15],[14,-15],[14,0],[14,15],[0,15]], links:[[0,1],[1,2],[2,3],[3,4],[4,5]], prop:'lab', ghost:true, scene:'lab'
   },
   despair: {
     name:'Ⅴ · 绝望 / 封锁隔离区', objective:'目标：解除三道隔离锁，抵达隔离区外侧。',
@@ -66,6 +66,12 @@ function buildMap(ctx) {
   };
   const half=4.6, height=3.75, gap=2.25;
   const nodeLinks=spec.rooms.map(()=>({n:false,s:false,e:false,w:false}));
+  const lastIndex=spec.rooms.length-1;
+  const [prevX,prevZ]=spec.rooms[lastIndex-1];
+  const [lastX,lastZ]=spec.rooms[lastIndex];
+  const exitDx=lastX-prevX, exitDz=lastZ-prevZ;
+  const exitSide=Math.abs(exitDx)>Math.abs(exitDz)?(exitDx>0?'e':'w'):(exitDz>0?'s':'n');
+  nodeLinks[lastIndex][exitSide]=true;
   for(const [a,b] of spec.links){
     const p=spec.rooms[a],q=spec.rooms[b];
     if(Math.abs(p[0]-q[0])>Math.abs(p[1]-q[1])) {nodeLinks[a][q[0]>p[0]?'e':'w']=true;nodeLinks[b][q[0]>p[0]?'w':'e']=true;}
@@ -137,13 +143,15 @@ function buildMap(ctx) {
   const puddleMat=new THREE.MeshStandardMaterial({color:0x303c3b,metalness:.35,roughness:.12,transparent:true,opacity:.78});
   const clothMat=new THREE.MeshStandardMaterial({color:0x77766c,roughness:1});
   const yellowMat=new THREE.MeshStandardMaterial({color:0xb69b35,roughness:.86});
-  const addWindow=(x,y,z,w=1.45,h=1.45)=>{
-    add(w,h,.12,x,y,z,rustMat,false);
-    add(w-.18,h-.18,.035,x,y,z-.075,glassMat,false);
-    add(.07,h,.12,x-w/2,y,z,rustMat,false); add(.07,h,.12,x+w/2,y,z,rustMat,false);
-    add(w,.07,.12,x,y-h/2,z,rustMat,false); add(w,.07,.12,x,y+h/2,z,rustMat,false);
-    add(.045,h-.1,.1,x,y,z,rustMat,false);
-    add(w,.035,.1,x,y,z,rustMat,false);
+  const addWindow=(x,y,z,w=1.45,h=1.45,rotation=0)=>{
+    const frame=new THREE.Group(); frame.position.set(x,y,z); frame.rotation.y=rotation; group.add(frame);
+    const piece=(pw,ph,pd,px,py,pz,mat)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(pw,ph,pd),mat);mesh.position.set(px,py,pz);frame.add(mesh);return mesh;};
+    piece(w,h,.12,0,0,0,rustMat);
+    piece(w-.18,h-.18,.035,0,0,-.075,glassMat);
+    piece(.07,h,.12,-w/2,0,0,rustMat); piece(.07,h,.12,w/2,0,0,rustMat);
+    piece(w,.07,.12,0,-h/2,0,rustMat); piece(w,.07,.12,0,h/2,0,rustMat);
+    piece(.045,h-.1,.1,0,0,0,rustMat);
+    piece(w,.035,.1,0,0,0,rustMat);
   };
   const addBed=(x,z)=>{
     add(1.35,.18,2.15,x,.38,z,rustMat,true);
@@ -165,7 +173,7 @@ function buildMap(ctx) {
   spec.rooms.forEach(([x,z],i)=>{
     if(spec.scene==='hospital'){
       // 病区右侧高窗、床位和散落的轮椅；保留中间行走通道。
-      addWindow(x+4.35,2.25,z-2.6,.08+1.1,1.45);
+      addWindow(x+4.35,2.25,z-2.6,1.18,1.45,Math.PI/2);
       if(i%2===0){addBed(x-2.8,z+1.4);addWheelchair(x+2.5,z+1.6);}
       const puddle=add(2.3,.018,1.4,x+.8,.018,z+2.8,puddleMat,false); puddle.rotation.y=.17;
     } else if(spec.scene==='secure'){
@@ -234,7 +242,8 @@ function buildMap(ctx) {
     const l=new THREE.PointLight(spec.light,1.45,8,1.8); l.position.set(mx,3.15,mz); group.add(l); lights.push({light:l,baseIntensity:1.45});
   });
   // 三个可调查的关键物件，放在不同区域，互动后触发独立环境事件。
-  const collected=ctx.state.flags.mapCollected||[];
+  const collected=Array.isArray(ctx.state.flags.mapCollected)?[...new Set(ctx.state.flags.mapCollected.filter(v=>Number.isInteger(v)&&v>=0&&v<3))]:[];
+  ctx.state.flags.mapCollected=collected;
   const itemNodes=[Math.min(1,spec.rooms.length-1),Math.floor((spec.rooms.length-1)/2),spec.rooms.length-1];
   const itemNames=spec.prop==='lab'?['实验记录','样本编号','门禁芯片']:spec.prop==='metro'?['供电保险','检修日志','控制钥匙']:['病区记录','值班日志','出口钥匙'];
   itemNodes.forEach((node,index)=>{
@@ -258,9 +267,13 @@ function buildMap(ctx) {
   }});
 
   // 最终出口固定在路线末端，必须完成三处调查。
-  const [ex,ez]=spec.rooms[spec.rooms.length-1];
-  const exit=add(.22,2.65,2.25,ex+3.9,1.32,ez,accentMat,false);
-  const exitLight=new THREE.PointLight(0x9b2929,.7,4); exitLight.position.set(ex+3.2,2.1,ez); group.add(exitLight);
+  const [ex,ez]=spec.rooms[lastIndex];
+  const exitOnX=exitSide==='e'||exitSide==='w';
+  const exitSign=(exitSide==='e'||exitSide==='s')?1:-1;
+  const exitX=ex+(exitOnX?exitSign*4.46:0);
+  const exitZ=ez+(!exitOnX?exitSign*4.46:0);
+  const exit=add(exitOnX?.22:2.25,2.65,exitOnX?2.25:.22,exitX,1.32,exitZ,accentMat,true);
+  const exitLight=new THREE.PointLight(0x9b2929,.7,4); exitLight.position.set(exitX-exitSign*(exitOnX?.8:0),2.1,exitZ-exitSign*(exitOnX?0:.8)); group.add(exitLight);
   interactables.push({mesh:exit,label:'检查出口门',onInteract:()=>{
     const count=(ctx.state.flags.mapCollected||[]).length;
     if(count<3){ctx.audio.playLocked();ctx.toast('门禁未解除：还需要检查 '+(3-count)+' 处区域。');return;}
