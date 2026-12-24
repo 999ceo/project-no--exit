@@ -369,8 +369,6 @@ function enterRoom(roomKey, spawnPos, spawnYaw = 0) {
   const difficulty = DIFFICULTIES[state.difficulty] || DIFFICULTIES.uneasy;
   const ghostConfig = currentRoom.ghost ? { ...currentRoom.ghost, speedPatrol: (currentRoom.ghost.speedPatrol || 1.75) * difficulty.patrol, speedChase: (currentRoom.ghost.speedChase || 2.95) * difficulty.chase, detectMultiplier: difficulty.detect } : currentRoom.ghost;
   ghost.configure(ghostConfig); updateLivesUI(); saveGame();
-  if (speedrunActive && currentRoom.name && /第\s*3章/.test(currentRoom.name)) speedrunReachedChapter3 = true;
-  if (speedrunActive && speedrunReachedChapter3 && currentRoom.name && /第\s*[4-9]章/.test(currentRoom.name)) finishSpeedrun();
 }
 
 function onPlayerCaught() {
