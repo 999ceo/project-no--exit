@@ -18,6 +18,8 @@ export function buildFinalDoor(ctx) {
   addBox(0.4, 3.8, 10, -4, 1.9, 0, wallMat); addBox(0.4, 3.8, 10, 4, 1.9, 0, wallMat);
 
   const isOn = ctx.state.flags.powerOn;
+  const autoEscapeCodes = { lost: '1215', uneasy: '0317', nightmare: '6669' };
+  const finalCode = ctx.state.mode === 'auto-escape' ? (autoEscapeCodes[ctx.state.difficulty] || '8462') : '8462';
   const pl = new THREE.PointLight(isOn ? 0xeef6ff : 0xaa3333, isOn ? 8.5 : 3.5, 14, 1.5);
   pl.position.set(0, 3.1, -3.5); group.add(pl); lights.push({ light: pl, baseIntensity: isOn ? 8.5 : 3.5 });
 
@@ -30,7 +32,7 @@ export function buildFinalDoor(ctx) {
     onInteract: () => {
       if (!ctx.state.flags.powerOn) { ctx.audio.playLocked(); ctx.toast('断电中！需集齐2根保险丝去「地下室」合闸'); return; }
       if (!ctx.inventory.hasItem('exit_key')) { ctx.audio.playLocked(); ctx.toast('还缺少「出口密钥」（在地下室西侧停尸间）'); return; }
-      ctx.openKeypad('最终出口密码', '8462', () => { ctx.audio.playDoorOpen(); ctx.triggerEnding(); });
+      ctx.openKeypad('最终出口密码', finalCode, () => { ctx.audio.playDoorOpen(); ctx.triggerEnding(); });
     }
   });
 
@@ -42,7 +44,7 @@ export function buildFinalDoor(ctx) {
 
   return {
     name: '第7章 · 最后一扇门',
-    objective: isOn ? (ctx.state.mode === 'auto-escape' ? '目标：打开最后一扇门，输入密码 8462 完成速通' : '目标：用出口密钥 + 密码 8462 逃脱') : '目标：恢复总电源并取得停尸间的出口密钥',
+    objective: isOn ? (ctx.state.mode === 'auto-escape' ? '目标：打开最后一扇门，输入入口墙面记录的对应密码完成速通' : '目标：用出口密钥 + 密码 8462 逃脱') : '目标：恢复总电源并取得停尸间的出口密钥',
     group, colliders, interactables, lights, ghost: { enabled: false }
   };
 }
