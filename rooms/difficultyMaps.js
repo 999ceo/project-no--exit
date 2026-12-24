@@ -5,32 +5,32 @@ const MAPS = {
   lost: {
     name:'Ⅰ · 迷失 / 废弃综合医院', objective:'目标：搜寻三份病区记录，找到住院楼出口。',
     wall:'#66716d', tileA:'#a6aaa0', tileB:'#777f78', accent:'#8c9a91', light:0xd8e3d8, fog:0x18211f,
-    rooms:[[0,0],[0,-15],[0,-30],[0,-45]], links:[[0,1],[1,2],[2,3]], prop:'ward', ghost:false
+    rooms:[[0,0],[0,-15],[0,-30],[0,-45]], links:[[0,1],[1,2],[2,3]], prop:'ward', ghost:false, scene:'hospital'
   },
   uneasy: {
     name:'Ⅱ · 不安 / 封闭疗养院', objective:'目标：检查三处值班区域，找到疗养院外门钥匙。',
     wall:'#6d7770', tileA:'#a9aaa0', tileB:'#81877d', accent:'#8d9b88', light:0xd9dfc9, fog:0x1c211d,
-    rooms:[[0,0],[0,-15],[-14,-15],[14,-15],[0,-30]], links:[[0,1],[1,2],[1,3],[1,4]], prop:'asylum', ghost:false
+    rooms:[[0,0],[0,-15],[-14,-15],[14,-15],[0,-30]], links:[[0,1],[1,2],[1,3],[1,4]], prop:'asylum', ghost:false, scene:'secure'
   },
   nightmare: {
     name:'Ⅲ · 梦魇 / 地下研究设施', objective:'目标：恢复三处实验终端，解锁隔离区出口。',
     wall:'#58636a', tileA:'#737d80', tileB:'#414c52', accent:'#4c9b9a', light:0xb7d5d4, fog:0x111b20,
-    rooms:[[0,0],[0,-15],[-14,-15],[-14,-30],[0,-30],[14,-30]], links:[[0,1],[1,2],[2,3],[3,4],[4,5]], prop:'lab', ghost:true
+    rooms:[[0,0],[0,-15],[-14,-15],[-14,-30],[0,-30],[14,-30]], links:[[0,1],[1,2],[2,3],[3,4],[4,5]], prop:'lab', ghost:true, scene:'city'
   },
   abyss: {
     name:'Ⅳ · 深渊 / 地下废弃城区', objective:'目标：启动三座供电节点，打开地铁检修出口。',
     wall:'#55534e', tileA:'#77746c', tileB:'#484945', accent:'#b08a55', light:0xc4b99b, fog:0x201b16,
-    rooms:[[0,0],[0,-15],[14,-15],[14,0],[14,15],[0,15]], links:[[0,1],[1,2],[2,3],[3,4],[4,5]], prop:'metro', ghost:true
+    rooms:[[0,0],[0,-15],[14,-15],[14,0],[14,15],[0,15]], links:[[0,1],[1,2],[2,3],[3,4],[4,5]], prop:'metro', ghost:true, scene:'lab'
   },
   despair: {
     name:'Ⅴ · 绝望 / 封锁隔离区', objective:'目标：解除三道隔离锁，抵达隔离区外侧。',
     wall:'#6c625c', tileA:'#8b8177', tileB:'#514c48', accent:'#9d6254', light:0xd4c4b7, fog:0x211916,
-    rooms:[[0,0],[-14,0],[-14,-15],[0,-15],[14,-15],[14,0]], links:[[0,1],[1,2],[2,3],[3,4],[4,5]], prop:'quarantine', ghost:true
+    rooms:[[0,0],[-14,0],[-14,-15],[0,-15],[14,-15],[14,0]], links:[[0,1],[1,2],[2,3],[3,4],[4,5]], prop:'quarantine', ghost:true, scene:'quarantine'
   },
   endless: {
     name:'Ⅵ · 无尽 / 非线性异常迷宫', objective:'目标：寻找三个不稳定锚点。不要相信刚刚走过的路。',
     wall:'#62666a', tileA:'#9a9b98', tileB:'#666a6c', accent:'#777d8b', light:0xd2d9df, fog:0x171a20,
-    rooms:[[0,0],[0,-15],[14,-15],[14,0],[28,0],[28,15],[14,15],[0,15]], links:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,0]], prop:'liminal', ghost:true
+    rooms:[[0,0],[0,-15],[14,-15],[14,0],[28,0],[28,15],[14,15],[0,15]], links:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,0]], prop:'liminal', ghost:true, scene:'liminal'
   }
 };
 
@@ -130,6 +130,93 @@ function buildMap(ctx) {
       debris.rotation.y=Math.random()*Math.PI;
     }
   });
+
+  // 写实环境细节：窗框、铁门、管线、污水反光与可识别的场景道具。
+  const rustMat=new THREE.MeshStandardMaterial({color:0x55483c,metalness:.62,roughness:.88});
+  const glassMat=new THREE.MeshStandardMaterial({color:0x71817e,transparent:true,opacity:.2,metalness:.15,roughness:.18});
+  const puddleMat=new THREE.MeshStandardMaterial({color:0x303c3b,metalness:.35,roughness:.12,transparent:true,opacity:.78});
+  const clothMat=new THREE.MeshStandardMaterial({color:0x77766c,roughness:1});
+  const yellowMat=new THREE.MeshStandardMaterial({color:0xb69b35,roughness:.86});
+  const addWindow=(x,y,z,w=1.45,h=1.45)=>{
+    add(w,h,.12,x,y,z,rustMat,false);
+    add(w-.18,h-.18,.035,x,y,z-.075,glassMat,false);
+    add(.07,h,.12,x-w/2,y,z,rustMat,false); add(.07,h,.12,x+w/2,y,z,rustMat,false);
+    add(w,.07,.12,x,y-h/2,z,rustMat,false); add(w,.07,.12,x,y+h/2,z,rustMat,false);
+    add(.045,h-.1,.1,x,y,z,rustMat,false);
+    add(w,.035,.1,x,y,z,rustMat,false);
+  };
+  const addBed=(x,z)=>{
+    add(1.35,.18,2.15,x,.38,z,rustMat,true);
+    add(1.28,.12,1.95,x,.52,z,clothMat,false);
+    for(const dx of [-.57,.57]) for(const dz of [-.88,.88]) add(.07,.48,.07,x+dx,.24,z+dz,rustMat,true);
+    add(1.28,.3,.12,x,.68,z-1.02,clothMat,false);
+    add(.54,.12,.5,x,.64,z+.65,clothMat,false);
+  };
+  const addWheelchair=(x,z)=>{
+    add(.72,.12,.78,x,.48,z,rustMat,true);
+    add(.08,.72,.08,x-.32,.82,z-.28,rustMat,true);
+    add(.08,.72,.08,x+.32,.82,z-.28,rustMat,true);
+    add(.06,.5,.06,x-.32,.74,z+.28,rustMat,true);
+    add(.06,.5,.06,x+.32,.74,z+.28,rustMat,true);
+    for(const side of [-1,1]){
+      const wheel=new THREE.Mesh(new THREE.TorusGeometry(.42,.045,8,24),rustMat); wheel.position.set(x+side*.43,.43,z); wheel.rotation.y=Math.PI/2; group.add(wheel);
+    }
+  };
+  spec.rooms.forEach(([x,z],i)=>{
+    if(spec.scene==='hospital'){
+      // 病区右侧高窗、床位和散落的轮椅；保留中间行走通道。
+      addWindow(x+4.35,2.25,z-2.6,.08+1.1,1.45);
+      if(i%2===0){addBed(x-2.8,z+1.4);addWheelchair(x+2.5,z+1.6);}
+      const puddle=add(2.3,.018,1.4,x+.8,.018,z+2.8,puddleMat,false); puddle.rotation.y=.17;
+    } else if(spec.scene==='secure'){
+      // 安全病区的厚重铁门、窄观察窗与高位防护窗。
+      for(const sideX of [-3.9,3.9]){
+        add(.16,2.7,.18,x+sideX,1.35,z-4.42,rustMat,false);
+        add(.72,2.25,.12,x+sideX,1.35,z-4.35,metalMat,false);
+        add(.28,.34,.04,x+sideX,1.75,z-4.27,glassMat,false);
+      }
+      addWindow(x-3.4,3.0,z+4.42,1.8,.72);
+      add(2.6,.018,1.4,x,.018,z+2.8,puddleMat,false);
+    } else if(spec.scene==='city'){
+      // 室外街区立面、商铺卷帘门、路灯与废弃车辆轮廓。
+      for(const sideX of [-4.2,4.2]){
+        add(.16,2.7,2.2,x+sideX,1.35,z-2.7,rustMat,false);
+        add(1.9,1.5,.08,x+sideX,1.1,z-4.38,darkMat,false);
+        add(.12,3.3,.12,x+sideX,1.65,z+1.2,metalMat,false);
+      }
+      add(2.8,.42,1.25,x+1.5,.48,z+2.4,darkMat,true);
+      for(const wx of [x+.35,x+2.65]) for(const wz of [z+1.9,z+2.9]){
+        const wheel=new THREE.Mesh(new THREE.TorusGeometry(.28,.07,8,18),rustMat); wheel.position.set(wx,.3,wz); wheel.rotation.y=Math.PI/2; group.add(wheel);
+      }
+      const streetLamp=add(.12,3.4,.12,x-3.4,1.7,z+2.7,rustMat,true);
+      add(1.15,.1,.1,x-3.0,3.3,z+2.7,yellowMat,false);
+    } else if(spec.scene==='lab'){
+      // 地下实验室：顶棚粗管线、控制柜、试验台与红色警示灯。
+      for(let k=0;k<3;k++){
+        const pipe=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,8.4,10),rustMat); pipe.rotation.z=Math.PI/2; pipe.position.set(x,3.3-k*.16,z-2.8+k*.35); group.add(pipe);
+      }
+      for(let k=0;k<3;k++){
+        add(.8,1.35,.65,x-3.3+k*1.0,.68,z+2.9,metalMat,true);
+        add(.58,.32,.05,x-3.3+k*1.0,1.2,z+2.55,accentMat,false);
+      }
+      add(2.2,.025,1.2,x+1.7,.02,z+2.5,puddleMat,false);
+    } else if(spec.scene==='quarantine'){
+      // 黄色隔离帘、警戒条和双层封锁门。
+      for(const sideX of [-3.9,3.9]){
+        add(.12,2.8,.12,x+sideX,1.4,z-2.8,yellowMat,false);
+        add(.12,2.8,.12,x+sideX,1.4,z+2.8,yellowMat,false);
+        add(1.1,2.4,.045,x+sideX,1.25,z-2.82,yellowMat,false);
+        add(1.1,2.4,.045,x+sideX,1.25,z+2.82,yellowMat,false);
+      }
+      add(2.5,.02,1.8,x,.025,z+2.8,puddleMat,false);
+      add(2.4,.16,.18,x,2.85,z-4.25,yellowMat,false);
+    } else {
+      // 异常迷宫：重复门框与错位的灯箱，制造空间不可信感。
+      for(let k=0;k<3;k++) add(.18,2.8,.18,x-3+k*3,1.4,z+3.9,accentMat,false);
+      add(2.6,.025,1.8,x,.025,z+2.7,puddleMat,false);
+    }
+  });
+
   // 房间之间的独立连接廊道；每条通道都有自己的侧墙和灯位。
   spec.links.forEach(([a,b],idx)=>{
     const p=spec.rooms[a],q=spec.rooms[b],dx=q[0]-p[0],dz=q[1]-p[1];
@@ -162,6 +249,14 @@ function buildMap(ctx) {
       ctx.saveGame();
     }});
   });
+
+  const hiddenNotePos=spec.rooms[0];
+  const hiddenNote=add(.42,.06,.3,hiddenNotePos[0]+3.25,.9,hiddenNotePos[1]+3.05,accentMat,false);
+  interactables.push({mesh:hiddenNote,label:'查看被压住的纸条',onInteract:()=>{
+    ctx.showNote('未归档的病区记录',spec.scene==='hospital'?'“值班表上有四个人。今晚却只有三盏灯亮着。”\\n\\n纸条背面有一行被反复描过的数字：8462。':'“铁门外的脚步声总比门内多一步。”\\n\\n值班记录的最后一页被撕走了，剩下的编号是 04-17。');
+    ctx.audio.playClick();
+  }});
+
   // 最终出口固定在路线末端，必须完成三处调查。
   const [ex,ez]=spec.rooms[spec.rooms.length-1];
   const exit=add(.22,2.65,2.25,ex+3.9,1.32,ez,accentMat,false);
