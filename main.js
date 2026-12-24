@@ -584,7 +584,7 @@ renderChapterRecords();
 difficultySelect.addEventListener('change', renderChapterRecords);
 document.querySelectorAll('.chapter-speedrun-btn').forEach((button) => { button.addEventListener('click', () => startChapterSpeedrun(button.dataset.chapter)); });
 document.getElementById('btn-continue').addEventListener('click', continueGame);
-document.getElementById('btn-play-again').addEventListener('click', () => { speedrunFinished = false; startScreen.classList.remove('hidden'); endingScreen.classList.add('hidden'); document.getElementById('speedrun-cinematic').classList.add('hidden'); });
+document.getElementById('btn-play-again').addEventListener('click', () => { speedrunFinished = false; startScreen.classList.remove('hidden'); endingScreen.classList.add('hidden'); document.getElementById('speedrun-cinematic').classList.add('hidden'); controls.enabled = true; controls.resetInput(); });
 document.getElementById('btn-restart').addEventListener('click', startNewGame);
 document.getElementById('btn-retry').addEventListener('click', () => {
   deathScreen.classList.add('hidden');
@@ -611,6 +611,9 @@ window.addEventListener('resize', () => {
 });
 
 enterRoom('lobby', state.pos, state.yaw);
+// Title menu camera preview: touch-drag rotates the background only; gameplay movement
+// remains inactive because isPlaying is false and controls.update() is not called.
+controls.enabled = true;
 const clock = new THREE.Clock();
 function animate() {
   requestAnimationFrame(animate);
