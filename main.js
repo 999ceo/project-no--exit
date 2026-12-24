@@ -393,11 +393,12 @@ function onPlayerCaught() {
   }, 650);
 }
 
-const SPEEDRUN_KEY = 'project_no_exit_speedrun_records_v1';
+const SPEEDRUN_KEY = 'project_no_exit_chapter_speedrun_records_v2';
 let speedrunActive = false;
 let speedrunFinished = false;
-let speedrunReachedChapter3 = false;
+let speedrunChapter = 1;
 const speedrunNames = { lost:'迷失', uneasy:'不安', nightmare:'梦魇', abyss:'深渊', despair:'绝望', endless:'无尽' };
+const chapterNames = { 1:'入口大厅', 2:'无尽走廊', 3:'病房区域' };
 function readSpeedrunRecords() {
   try { const value = JSON.parse(localStorage.getItem(SPEEDRUN_KEY) || '{}'); return value && typeof value === 'object' ? value : {}; }
   catch (e) { return {}; }
@@ -406,28 +407,26 @@ function formatRunTime(seconds) {
   const n = Math.max(0, Number(seconds) || 0); const m = Math.floor(n / 60); const s = Math.floor(n % 60); const ms = Math.floor((n % 1) * 1000);
   return String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0') + '.' + String(ms).padStart(3,'0');
 }
-function renderSpeedrunRecords() {
-  const records = readSpeedrunRecords();
-  document.getElementById('speedrun-best-list').innerHTML = Object.keys(speedrunNames).map(key => {
-    const value = records[key];
-    return '<div class="speedrun-record-row"><span>' + speedrunNames[key] + '</span><strong>' + (Number.isFinite(value) ? formatRunTime(value) : '--:--.---') + '</strong></div>';
-  }).join('');
-}
-function startSpeedrun() {
-  audio.init(); saveSys.clear(); speedrunActive = true; speedrunFinished = false; speedrunReachedChapter3 = false;
-  roomVisitCounts = {}; stillnessTimer = 0; lastPlayerPosition = null;
+function startChapterSpeedrun(chapter) {
+  const selectedChapter = Math.max(1, Math.min(3, Number(chapter) || 1));
+  audio.init();
+  speedrunActive = true; speedrunFinished = false; speedrunChapter = selectedChapter;
+  stopGameOrientationGuide();
+  isPlaying = false; controls.enabled = false; interact.enabled = false; controls.resetInput();
   state = {
-    mode: 'speedrun', difficulty: DIFFICULTIES[difficultySelect.value] ? difficultySelect.value : 'uneasy',
-    room: 'lobby', pos: { x: 0, z: 3.2 }, yaw: 0, elapsed: 0, deaths: 0,
+    mode: 'chapter-speedrun', difficulty: DIFFICULTIES[difficultySelect.value] ? difficultySelect.value : 'uneasy',
+    chapter: selectedChapter, room: ['lobby','corridor','ward'][selectedChapter - 1],
+    pos: { x: 0, z: 3.2 }, yaw: 0, elapsed: 0, deaths: 0,
     lives: (DIFFICULTIES[difficultySelect.value] || DIFFICULTIES.uneasy).lives,
     flags: { chairMoved: false, corridorUnlocked: false, wardUnlocked: false, basementUnlocked: false, morgueUnlocked: false, powerOn: false }
   };
-  flashlight.battery = 100; flashlight.toggle(true, true); inventory.loadItems([]);
-  enterRoom('lobby', state.pos, state.yaw);
-  document.getElementById('speedrun-screen').classList.add('hidden');
-  startScreen.classList.add('hidden'); pauseScreen.classList.add('hidden'); deathScreen.classList.add('hidden'); endingScreen.classList.add('hidden');
-  isPlaying = true; controls.enabled = true; interact.enabled = true; requestLandscapeMode();
-  toast('速通开始：第1至第3章，计时已启动。');
+  saveSys.clear();
+  document.getElementById('start-screen').classList.add('hidden');
+  document.getElementById('pause-screen').classList.add('hidden');
+  document.getElementById('death-screen').classList.add('hidden');
+  document.getElementById('ending-screen').classList.add('hidden');
+  // 章节速通入口代表该章已成功逃离：不加载关卡、不进入正常流程，直接结算。
+  finishSpeedrun();
 }
 let speedrunCinematicTimers = [];
 function closeSpeedrunCinematic() {
@@ -455,16 +454,22 @@ function finishSpeedrun() {
   if (!speedrunActive || speedrunFinished) return;
   speedrunFinished = true; speedrunActive = false; isPlaying = false; controls.enabled = false; interact.enabled = false; controls.resetInput();
   ghost.configure({ enabled: false });
-  const records = readSpeedrunRecords(); const key = state.difficulty; const previous = records[key]; const isBest = !Number.isFinite(previous) || state.elapsed < previous;
-  if (isBest) { records[key] = state.elapsed; try { localStorage.setItem(SPEEDRUN_KEY, JSON.stringify(records)); } catch (e) {} }
-  document.getElementById('ending-sub').textContent = 'TIME ATTACK · CHAPTER 01–03';
-  document.getElementById('ending-text').textContent = '前三章速通完成。' + (isBest ? '\\n\\n新纪录已保存。' : '\\n\\n本次未打破个人最佳。');
-  document.getElementById('ending-stats').textContent = '难度：' + (DIFFICULTIES[key] || DIFFICULTIES.uneasy).label + ' · 用时：' + formatRunTime(state.elapsed) + ' · 被抓次数：' + state.deaths + ' · 最佳：' + formatRunTime(records[key]);
+  const records = readSpeedrunRecords();
+  const chapterKey = String(speedrunChapter);
+  if (!records[chapterKey] || typeof records[chapterKey] !== 'object') records[chapterKey] = {};
+  const key = state.difficulty;
+  const previous = records[chapterKey][key];
+  const isBest = !Number.isFinite(previous) || state.elapsed < previous;
+  if (isBest) { records[chapterKey][key] = state.elapsed; try { localStorage.setItem(SPEEDRUN_KEY, JSON.stringify(records)); } catch (e) {} }
+  const chapterLabel = '第 ' + String(speedrunChapter).padStart(2,'0') + ' 章 · ' + chapterNames[speedrunChapter];
+  document.getElementById('ending-sub').textContent = 'CHAPTER ' + String(speedrunChapter).padStart(2,'0') + ' · ESCAPE SUCCESSFUL';
+  document.getElementById('ending-text').textContent = chapterLabel + ' 速通完成。系统已确认逃离成功。' + (isBest ? '\\n\\n新纪录已保存。' : '\\n\\n本次未打破个人最佳。');
+  document.getElementById('ending-stats').textContent = '章节：' + chapterNames[speedrunChapter] + ' · 难度：' + (DIFFICULTIES[key] || DIFFICULTIES.uneasy).label + ' · 用时：' + formatRunTime(state.elapsed) + ' · 被抓次数：0 · 本章最佳：' + formatRunTime(records[chapterKey][key]);
   document.getElementById('cinematic-time').textContent = formatRunTime(state.elapsed);
   document.getElementById('cinematic-difficulty').textContent = (DIFFICULTIES[key] || DIFFICULTIES.uneasy).label;
-  document.getElementById('cinematic-deaths').textContent = String(state.deaths);
-  document.getElementById('cinematic-record').textContent = isBest ? 'NEW RECORD' : '记录已保存';
-  renderSpeedrunRecords();
+  document.getElementById('cinematic-deaths').textContent = '0';
+  document.getElementById('cinematic-record').textContent = isBest ? 'NEW CHAPTER RECORD' : '记录已保存';
+  document.querySelector('.cinema-results h2').textContent = chapterLabel.toUpperCase() + ' · COMPLETED';
   playSpeedrunCinematic();
 }
 
@@ -563,15 +568,13 @@ function continueGame() {
 }
 
 document.getElementById('btn-new-game').addEventListener('click', startNewGame);
-document.getElementById('btn-speedrun-open').addEventListener('click', () => { renderSpeedrunRecords(); startScreen.classList.add('hidden'); document.getElementById('speedrun-screen').classList.remove('hidden'); });
-document.getElementById('btn-speedrun-back').addEventListener('click', () => { document.getElementById('speedrun-screen').classList.add('hidden'); startScreen.classList.remove('hidden'); });
-document.getElementById('btn-speedrun-start').addEventListener('click', startSpeedrun);
+document.querySelectorAll('.chapter-speedrun-btn').forEach((button) => { button.addEventListener('click', () => startChapterSpeedrun(button.dataset.chapter)); });
 document.getElementById('btn-continue').addEventListener('click', continueGame);
-document.getElementById('btn-play-again').addEventListener('click', () => { if (speedrunFinished) { speedrunFinished = false; startScreen.classList.remove('hidden'); endingScreen.classList.add('hidden'); } else startNewGame(); });
-document.getElementById('btn-restart').addEventListener('click', () => { if (speedrunActive) startSpeedrun(); else startNewGame(); });
+document.getElementById('btn-play-again').addEventListener('click', () => { speedrunFinished = false; startScreen.classList.remove('hidden'); endingScreen.classList.add('hidden'); document.getElementById('speedrun-cinematic').classList.add('hidden'); });
+document.getElementById('btn-restart').addEventListener('click', startNewGame);
 document.getElementById('btn-retry').addEventListener('click', () => {
   deathScreen.classList.add('hidden');
-  if (state.lives <= 0) { if (speedrunActive) startSpeedrun(); else startNewGame(); }
+  if (state.lives <= 0) { startNewGame(); }
   else { enterRoom(lastSpawn.room, lastSpawn.pos, lastSpawn.yaw); isPlaying = true; controls.enabled = true; interact.enabled = true; requestLandscapeMode(); }
 });
 document.getElementById('btn-menu').addEventListener('click', (e) => {
