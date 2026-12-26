@@ -245,7 +245,7 @@ function buildMap(ctx) {
   const collected=Array.isArray(ctx.state.flags.mapCollected)?[...new Set(ctx.state.flags.mapCollected.filter(v=>Number.isInteger(v)&&v>=0&&v<3))]:[];
   ctx.state.flags.mapCollected=collected;
   const itemNodes=[1,Math.max(2,Math.floor((spec.rooms.length-1)/2)),spec.rooms.length-1];
-  const itemNames=spec.prop==='lab'?['实验记录','样本编号','门禁芯片']:spec.prop==='metro'?['供电保险','检修日志','控制钥匙']:['病区记录','值班日志','出口钥匙'];
+  const itemNames=spec.prop==='lab'?['实验记录','样本编号','门禁芯片']:spec.prop==='metro'?['供电保险','检修日志','控制钥匙']:spec.prop==='quarantine'?['隔离门禁卡','警戒区记录','外侧解锁器']:spec.prop==='liminal'?['异常锚点Ⅰ','异常锚点Ⅱ','异常锚点Ⅲ']:spec.prop==='asylum'?['值班登记','隔离室记录','外门钥匙']:['病区记录','值班日志','出口钥匙'];
   itemNodes.forEach((node,index)=>{
     const [x,z]=spec.rooms[node],px=x+(index%2?2.3:-2.2),pz=z+(index===1?2.2:-2.1);
     const mesh=add(.38,.08,.28,px,.92,pz,index===2?accentMat:metalMat,false);
