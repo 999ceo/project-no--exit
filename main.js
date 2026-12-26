@@ -424,7 +424,13 @@ function triggerEnding() {
   const mins = Math.floor(state.elapsed / 60); const secs = Math.floor(state.elapsed % 60);
   document.getElementById('ending-stats').textContent = `难度：${(DIFFICULTIES[state.difficulty] || DIFFICULTIES.uneasy).label} · 通关用时：${mins} 分 ${secs} 秒 · 被抓次数：${state.deaths}`;
   document.getElementById('ending-text').textContent = '门开了。你确实走了出去。\n\n但出口监控的最后一帧里，你仍站在入口大厅。\n\n记录时间：比你开始游戏早 00:17。';
-  document.getElementById('ending-screen').classList.remove('hidden');
+  const endingScreen = document.getElementById('ending-screen');
+  endingScreen.classList.remove('play-ending','ending-reveal');
+  endingScreen.classList.remove('hidden');
+  void endingScreen.offsetWidth;
+  endingScreen.classList.add('play-ending');
+  window.clearTimeout(window.__noExitEndingReveal);
+  window.__noExitEndingReveal = window.setTimeout(() => endingScreen.classList.add('ending-reveal'), 5200);
 }
 
 const startScreen = document.getElementById('start-screen');
