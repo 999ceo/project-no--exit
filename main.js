@@ -465,6 +465,8 @@ function startNewGame() {
   };
   flashlight.battery = 100; flashlight.toggle(true, true); inventory.loadItems([]);
   state.flags.mapCollected = [];
+  state.flags.mapMechanicProgress = 0;
+  state.flags.mapMechanicDone = false;
   enterRoom('map_' + state.difficulty, state.pos, state.yaw);
   startScreen.classList.add('hidden'); pauseScreen.classList.add('hidden'); deathScreen.classList.add('hidden'); endingScreen.classList.add('hidden');
   isPlaying = true; controls.enabled = true; interact.enabled = true;
