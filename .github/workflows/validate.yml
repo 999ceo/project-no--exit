@@ -58,7 +58,7 @@ jobs:
               if not match:
                   raise SystemExit(f'Missing map: {key}')
               block = match.group(1)
-              rooms_match = re.search(r'rooms:\[(.*?)\],\s*links:\[(.*?)\]', block, re.S)
+              rooms_match = re.search(r'rooms:\[(.*?)\],\s*links:\[(.*?)\],\s*prop:', block, re.S)
               if not rooms_match:
                   raise SystemExit(f'Missing room graph: {key}')
               rooms = re.findall(r'\[\s*(-?\d+)\s*,\s*(-?\d+)\s*\]', rooms_match.group(1))
