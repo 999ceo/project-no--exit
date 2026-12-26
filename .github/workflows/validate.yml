@@ -44,3 +44,59 @@ jobs:
               raise SystemExit(1)
           print("All active game-module relative imports resolve.")
           PY
+      - name: Validate six-map topology and puzzle definitions
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          source = Path('rooms/difficultyMaps.js').read_text(encoding='utf-8')
+          required = ['lost', 'uneasy', 'nightmare', 'abyss', 'despair', 'endless']
+          map_blocks = {}
+          for key in required:
+              match = re.search(rf'^  {key}: \{{(.*?)(?=^  [a-z]+: \{{|^\}};)', source, re.M | re.S)
+              if not match:
+                  raise SystemExit(f'Missing map: {key}')
+              block = match.group(1)
+              rooms_match = re.search(r'rooms:\[(.*?)\],\s*links:\[(.*?)\]', block, re.S)
+              if not rooms_match:
+                  raise SystemExit(f'Missing room graph: {key}')
+              rooms = re.findall(r'\[\s*(-?\d+)\s*,\s*(-?\d+)\s*\]', rooms_match.group(1))
+              links = re.findall(r'\[\s*(\d+)\s*,\s*(\d+)\s*\]', rooms_match.group(2))
+              if len(rooms) < 4:
+                  raise SystemExit(f'{key}: too few rooms')
+              graph = {i: set() for i in range(len(rooms))}
+              for a, b in links:
+                  a, b = int(a), int(b)
+                  if a >= len(rooms) or b >= len(rooms) or a == b:
+                      raise SystemExit(f'{key}: invalid link {a}-{b}')
+                  graph[a].add(b); graph[b].add(a)
+              seen, stack = {0}, [0]
+              while stack:
+                  node = stack.pop()
+                  for nxt in graph[node] - seen:
+                      seen.add(nxt); stack.append(nxt)
+              if len(seen) != len(rooms):
+                  raise SystemExit(f'{key}: disconnected room graph')
+              n = len(rooms)
+              item_nodes = [1, max(2, (n - 1) // 2), n - 1]
+              mechanic_nodes = [0, (n - 1) // 2, n - 1]
+              if len(set(item_nodes)) != 3 or len(set(mechanic_nodes)) != 3 or max(item_nodes + mechanic_nodes) >= n:
+                  raise SystemExit(f'{key}: duplicate or out-of-range objective placement')
+              map_blocks[key] = block
+          mechanic_section = source.split('const mechanicSpecs = {', 1)[-1].split('\n  };', 1)[0]
+          for key in required:
+              match = re.search(rf'^    {key}: \{{ labels:\[(.*?)\], order:\[(.*?)\], clue:', mechanic_section, re.M)
+              if not match:
+                  raise SystemExit(f'{key}: missing unique puzzle definition')
+              labels = re.findall(r"'([^']+)'", match.group(1))
+              order = [int(x) for x in match.group(2).split(',') if x.strip()]
+              if len(labels) != 3 or sorted(order) != [0, 1, 2]:
+                  raise SystemExit(f'{key}: puzzle must have three labels and a valid three-step sequence')
+          if 'if(!mechanicDone)' not in source or 'mapMechanicDone=true' not in source:
+              raise SystemExit('Exit is not gated by the map-specific puzzle')
+          main = Path('main.js').read_text(encoding='utf-8')
+          if "const SECRET_CODE = '特朗普高市早苗99'" not in main:
+              raise SystemExit('Original secret code is missing')
+          print('All six maps have connected room graphs, valid objective placements, and three-step unique puzzle definitions.')
+          PY
