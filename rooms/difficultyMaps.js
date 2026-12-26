@@ -244,7 +244,7 @@ function buildMap(ctx) {
   // 三个可调查的关键物件，放在不同区域，互动后触发独立环境事件。
   const collected=Array.isArray(ctx.state.flags.mapCollected)?[...new Set(ctx.state.flags.mapCollected.filter(v=>Number.isInteger(v)&&v>=0&&v<3))]:[];
   ctx.state.flags.mapCollected=collected;
-  const itemNodes=[Math.min(1,spec.rooms.length-1),Math.floor((spec.rooms.length-1)/2),spec.rooms.length-1];
+  const itemNodes=[1,Math.max(2,Math.floor((spec.rooms.length-1)/2)),spec.rooms.length-1];
   const itemNames=spec.prop==='lab'?['实验记录','样本编号','门禁芯片']:spec.prop==='metro'?['供电保险','检修日志','控制钥匙']:['病区记录','值班日志','出口钥匙'];
   itemNodes.forEach((node,index)=>{
     const [x,z]=spec.rooms[node],px=x+(index%2?2.3:-2.2),pz=z+(index===1?2.2:-2.1);
