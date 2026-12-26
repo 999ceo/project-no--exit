@@ -66,3 +66,26 @@
 #jumpscare-face:before{content:"";position:absolute;left:17%;right:17%;top:34%;height:14%;background:radial-gradient(ellipse at 28% 50%,#020303 0 28%,transparent 31%),radial-gradient(ellipse at 72% 50%,#020303 0 28%,transparent 31%)}
 #jumpscare-face:after{content:"";position:absolute;left:39%;top:61%;width:22%;height:18%;border-radius:50%;background:#050505;box-shadow:0 0 14px 5px rgba(0,0,0,.8)}
 @keyframes face-flash{0%{opacity:0;transform:scale(1.35)}12%{opacity:1;transform:scale(1)}76%{opacity:1}100%{opacity:0}}
+
+
+/* Cinematic escape ending: animated door reveal, surveillance interference, then result card. */
+#ending-screen{overflow:hidden;background:#020303;color:#eee}
+#ending-cinematic{position:absolute;inset:0;overflow:hidden;background:radial-gradient(ellipse at 50% 52%,#18201e 0%,#080b0b 42%,#000 82%);opacity:0}
+#ending-screen.play-ending #ending-cinematic{animation:ending-scene-in 5.2s ease both}
+.ending-door-frame{position:absolute;left:50%;top:50%;width:min(30vw,260px);height:min(72vh,520px);transform:translate(-50%,-50%) perspective(700px) rotateY(-7deg);border:10px solid #252a28;background:linear-gradient(90deg,#080b0b,#202724 48%,#080b0b);box-shadow:0 0 80px #000,0 0 28px rgba(180,205,190,.12)}
+.ending-door-slit{position:absolute;top:4%;bottom:4%;left:50%;width:2px;background:#dce8dc;box-shadow:0 0 10px 4px rgba(220,240,220,.65);animation:ending-door-open 4.4s cubic-bezier(.2,.75,.15,1) both}
+.ending-camera-label,.ending-timecode{position:absolute;top:7%;font:11px/1.4 ui-monospace,monospace;letter-spacing:2px;color:rgba(205,220,210,.55)}
+.ending-camera-label{left:7%}.ending-timecode{right:7%}
+.ending-scanline{position:absolute;inset:0;opacity:.2;background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(220,240,230,.08) 4px)}
+.ending-final-stamp{position:absolute;left:50%;top:78%;transform:translate(-50%,20px);font:700 clamp(18px,4vw,34px)/1 ui-monospace,monospace;letter-spacing:8px;color:#c8d2ca;opacity:0;text-shadow:0 0 18px rgba(220,240,230,.55);animation:ending-stamp 1s 3.7s both}
+#ending-screen .title-wrap{position:relative;z-index:2;opacity:0;transform:translateY(18px);color:#eee;text-shadow:0 2px 20px #000}
+#ending-screen .ending-sub{color:#c7b58b}
+#ending-screen #ending-text,#ending-screen #ending-stats{color:#d2d2cc}
+#ending-screen.ending-reveal .title-wrap{animation:ending-result-in .9s ease both}
+#ending-screen.ending-reveal #ending-cinematic{opacity:.28;transition:opacity 1.2s ease}
+#ending-screen .primary-btn{background:#24251f;color:#f1e6c9;border-color:#8d8061}
+@keyframes ending-scene-in{0%{opacity:0;filter:brightness(0)}12%{opacity:1;filter:brightness(.65)}72%{opacity:1;filter:brightness(.8)}100%{opacity:.88;filter:brightness(.55)}}
+@keyframes ending-door-open{0%{width:2px;opacity:0}20%{opacity:1}70%{width:38%;opacity:.9}100%{width:52%;opacity:.25}}
+@keyframes ending-stamp{0%{opacity:0;transform:translate(-50%,20px);letter-spacing:18px}25%{opacity:1}75%{opacity:.8}100%{opacity:0;transform:translate(-50%,-10px);letter-spacing:8px}}
+@keyframes ending-result-in{to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){#ending-screen.play-ending #ending-cinematic,#ending-screen.ending-reveal .title-wrap,.ending-door-slit,.ending-final-stamp{animation:none}#ending-screen.ending-reveal .title-wrap{opacity:1;transform:none}}
