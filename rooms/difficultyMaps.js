@@ -262,10 +262,53 @@ function buildMap(ctx) {
   const hiddenNotePos=spec.rooms[0];
   const hiddenNote=add(.42,.06,.3,hiddenNotePos[0]+3.25,.9,hiddenNotePos[1]+3.05,accentMat,false);
   interactables.push({mesh:hiddenNote,label:'查看被压住的纸条',onInteract:()=>{
-    ctx.showNote('未归档的病区记录',spec.scene==='hospital'?'“值班表上有四个人。今晚却只有三盏灯亮着。”\\n\\n纸条背面有一行被反复描过的数字：8462。':'“铁门外的脚步声总比门内多一步。”\\n\\n值班记录的最后一页被撕走了，剩下的编号是 04-17。');
+    ctx.showNote('未归档的现场记录',(spec.scene==='hospital'?'“值班表上有四个人。今晚却只有三盏灯亮着。”\\n\\n纸条背面有一行被反复描过的数字：8462。': '“铁门外的脚步声总比门内多一步。”\\n\\n值班记录的最后一页被撕走了，剩下的编号是 04-17。')+'\\n\\n【机关记录】'+mechanic.clue);
     ctx.audio.playClick();
   }});
 
+
+  // 每张地图独有的三段式机关；顺序线索写在本地图的隐藏纸条中。
+  const mechanicSpecs = {
+    lost: { labels:['病床呼叫器','护士站总机','走廊警报器'], order:[0,1,2], clue:'呼叫器巡检顺序：病床 → 护士站 → 走廊。' },
+    uneasy: { labels:['内门门禁','观察窗控制器','外门门禁'], order:[1,0,2], clue:'门禁巡检顺序：观察窗 → 内门 → 外门。' },
+    nightmare: { labels:['变电箱','街道路灯','地铁闸机'], order:[0,2,1], clue:'供电恢复顺序：变电箱 → 闸机 → 路灯。' },
+    abyss: { labels:['样本舱终端','压力阀终端','主控台终端'], order:[2,0,1], clue:'终端校准顺序：主控台 → 样本舱 → 压力阀。' },
+    despair: { labels:['缓冲区锁','消毒区锁','外侧隔离闸'], order:[0,1,2], clue:'解除封锁顺序：缓冲区 → 消毒区 → 外侧隔离闸。' },
+    endless: { labels:['异常锚点Ⅰ','异常锚点Ⅱ','异常锚点Ⅲ'], order:[2,0,1], clue:'稳定锚点顺序：Ⅲ → Ⅰ → Ⅱ。' }
+  };
+  const mechanic = mechanicSpecs[ctx.state.difficulty] || mechanicSpecs.uneasy;
+  const mechanicNodes = [0, Math.floor((spec.rooms.length - 1) / 2), lastIndex];
+  let mechanicProgress = Number.isInteger(ctx.state.flags.mapMechanicProgress) ? Math.max(0, Math.min(3, ctx.state.flags.mapMechanicProgress)) : 0;
+  let mechanicDone = ctx.state.flags.mapMechanicDone === true;
+  mechanic.labels.forEach((label,index)=>{
+    const [mx,mz] = spec.rooms[mechanicNodes[index]];
+    const panelMat = new THREE.MeshStandardMaterial({color:mechanicDone?0x477d59:0x252d2c,emissive:mechanicDone?0x174b28:0x101817,emissiveIntensity:.42,metalness:.55,roughness:.62});
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(.48,.62,.12),panelMat);
+    panel.position.set(mx+(index===1?3.45:-3.45),1.28,mz+3.92);
+    group.add(panel);
+    const indicator = new THREE.Mesh(new THREE.BoxGeometry(.18,.07,.035),new THREE.MeshBasicMaterial({color:mechanicDone?0x73ff9b:0xb34a3d}));
+    indicator.position.set(panel.position.x,1.48,panel.position.z-.08); group.add(indicator);
+    interactables.push({mesh:panel,label:mechanicDone?'已校准 · '+label:'操作 '+label,onInteract:()=>{
+      if(mechanicDone){ctx.toast('机关已全部校准。');return;}
+      const expected=mechanic.order[mechanicProgress];
+      if(index!==expected){
+        mechanicProgress=0; ctx.state.flags.mapMechanicProgress=0;
+        ctx.audio.playLocked(); ctx.toast('顺序错误，机关已复位。重新阅读纸条上的巡检记录。');
+        ctx.saveGame(); return;
+      }
+      mechanicProgress+=1; ctx.state.flags.mapMechanicProgress=mechanicProgress;
+      panelMat.color.setHex(0x477d59); panelMat.emissive.setHex(0x174b28);
+      indicator.material.color.setHex(0x73ff9b);
+      ctx.audio.playPickup();
+      if(mechanicProgress>=3){
+        mechanicDone=true; ctx.state.flags.mapMechanicDone=true;
+        ctx.toast('专属机关已解除。出口门禁现在可以响应。');
+      } else {
+        ctx.toast('机关进度 '+mechanicProgress+'/3。继续寻找下一处控制器。');
+      }
+      ctx.saveGame();
+    }});
+  });
 
   // 迁移旧走廊的墙面彩蛋入口：隐藏的褪色涂鸦可调查，并指向原有密令系统。
   if(spec.scene==='secure'){
@@ -309,7 +352,8 @@ function buildMap(ctx) {
   const exitLight=new THREE.PointLight(0x9b2929,.7,4); exitLight.position.set(exitX-exitSign*(exitOnX?.8:0),2.1,exitZ-exitSign*(exitOnX?0:.8)); group.add(exitLight);
   interactables.push({mesh:exit,label:'检查出口门',onInteract:()=>{
     const count=(ctx.state.flags.mapCollected||[]).length;
-    if(count<3){ctx.audio.playLocked();ctx.toast('门禁未解除：还需要检查 '+(3-count)+' 处区域。');return;}
+    if(count<3){ctx.audio.playLocked();ctx.toast('探索记录未完成：还需要检查 '+(3-count)+' 处区域。');return;}
+    if(!mechanicDone){ctx.audio.playLocked();ctx.toast('专属机关尚未解除：请按现场记录操作三处控制器。');return;}
     ctx.audio.playDoorOpen();ctx.triggerEnding();
   }});
   // 仅第3至第6张地图启用巡逻追逐；前两张完全没有追逐AI。
