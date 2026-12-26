@@ -48,7 +48,8 @@ export class PlayerControls {
         this.sprintBtnHeld = !this.sprintBtnHeld;
         this.sprintBtn.classList.toggle('active', this.sprintBtnHeld);
       };
-      this.sprintBtn.addEventListener('touchstart', toggleSprint, { passive: false });
+      // Use click only: mobile browsers synthesize a click after touchstart.
+      // Binding both events toggles sprint on and immediately off on iOS/Android.
       this.sprintBtn.addEventListener('click', toggleSprint);
     }
 
